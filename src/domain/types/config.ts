@@ -1,0 +1,59 @@
+import type { Expansion } from './role';
+
+export type PlayStyle = 'classic' | 'tactical' | 'chaos';
+
+export type ExperienceLevel = 'beginner' | 'intermediate' | 'advanced';
+
+export type WolfTieBreaker = 'random' | 'no_kill';
+
+export type FirstNightRule = 'standard' | 'no_wolf_kill';
+
+export type NarrationStyle =
+  | 'horror'
+  | 'fairytale'
+  | 'vietnamese_village'
+  | 'humorous'
+  | 'concise';
+
+export type DayVotingMode = 'quick' | 'accurate';
+
+export interface PlayerSetupEntry {
+  id: string;
+  name: string;
+  seatIndex: number;
+}
+
+export interface GameConfig {
+  playerCount: number;
+  players: PlayerSetupEntry[];
+  playStyle: PlayStyle;
+  experience: ExperienceLevel;
+  enabledExpansions: Expansion[];
+  turnDurationSeconds: number;
+  discussionDurationSeconds: number;
+  revealRoleOnDeath: boolean;
+  narrationStyle: NarrationStyle;
+  enableAudio: boolean;
+  enableTTS: boolean;
+  wolfTieBreaker: WolfTieBreaker;
+  firstNightRule: FirstNightRule;
+  sequentialWolfProposal: boolean;
+  allowWolfSkip: boolean;
+  dayVotingMode: DayVotingMode;
+  strictBlindTimer: boolean;
+  reducedMotion: boolean;
+  seed: number;
+}
+
+export interface AppSettings {
+  narrationStyle: NarrationStyle;
+  enableAudio: boolean;
+  audioVolume: number;
+  enableTTS: boolean;
+  ttsRate: number;
+  ttsVoiceURI: string | null;
+  strictBlindTimer: boolean;
+  reducedMotion: boolean;
+  defaultTurnDurationSeconds: number;
+  defaultDiscussionDurationSeconds: number;
+}

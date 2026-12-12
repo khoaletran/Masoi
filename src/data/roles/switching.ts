@@ -1,0 +1,141 @@
+import type { RoleDefinition } from '@/domain/types';
+
+const SRC = 'thuthuatchoi.com & Bézier Games Official Rules';
+
+export const SWITCHING_ROLES: RoleDefinition[] = [
+  {
+    id: 'cursed',
+    name: 'Kẻ bị nguyền rủa',
+    englishName: 'Cursed',
+    expansion: 'base_switching',
+    faction: 'villager',
+    balanceScore: -3,
+    quantity: 1,
+    description:
+      'Ban đầu thuộc phe Dân làng và Tiên tri soi ra Dân. Nếu bị Ma sói cắn, không chết mà biến thành Ma sói từ đêm kế tiếp.',
+    difficulty: 3,
+    abilities: [
+      {
+        id: 'cursed_turn',
+        name: 'Lời nguyền hóa Sói',
+        type: 'CHANGE_FACTION',
+        phase: 'PASSIVE',
+        priority: 55,
+        targetRule: 'none',
+        maxUses: 1,
+        allowRepeatTarget: false,
+        allowSelfTarget: false,
+        description: 'Biến thành Ma sói nếu bị Ma sói cắn.',
+      },
+    ],
+    winConditions: [
+      {
+        type: 'ELIMINATE_WOLVES',
+        description: 'Thắng cùng phe hiện tại (Dân trước khi hóa Sói, Sói sau khi hóa Sói).',
+      },
+    ],
+    dependencies: [],
+    conflicts: [],
+    synergies: ['werewolf'],
+    counters: ['bodyguard', 'witch'],
+    narration: {
+      promptTitle: 'Kiểm tra lời nguyền',
+      promptInstruction: 'Hệ thống sẽ báo trạng thái hiện tại của bạn. Hãy chọn một người bạn nghi ngờ.',
+    },
+    supported: true,
+    ruleSource: SRC,
+    seerPerceivedAsWolf: false,
+    recognitionGroup: 'none',
+    canParticipateInWolfAttack: false,
+  },
+  {
+    id: 'doppelganger',
+    name: 'Nhân bản',
+    englishName: 'Doppelgänger',
+    expansion: 'base_switching',
+    faction: 'villager',
+    balanceScore: -2,
+    quantity: 1,
+    description:
+      'Đêm đầu tiên chọn một người chơi. Khi người đó chết, Nhân bản bí mật thừa kế vai trò và phe của người đó.',
+    difficulty: 4,
+    abilities: [
+      {
+        id: 'doppelganger_copy',
+        name: 'Sao chép sinh mệnh',
+        type: 'COPY_ROLE',
+        phase: 'FIRST_NIGHT',
+        priority: 6,
+        targetRule: 'single_other_alive',
+        maxUses: 1,
+        allowRepeatTarget: false,
+        allowSelfTarget: false,
+        description: 'Chọn mục tiêu để thừa kế vai trò nếu mục tiêu chết.',
+      },
+    ],
+    winConditions: [
+      {
+        type: 'ELIMINATE_WOLVES',
+        description: 'Theo phe Dân trước khi sao chép, theo phe mới sau khi sao chép.',
+      },
+    ],
+    dependencies: [],
+    conflicts: [],
+    synergies: ['seer', 'werewolf'],
+    counters: [],
+    narration: {
+      promptTitle: 'Nhân bản chọn bản gốc',
+      promptInstruction: 'Chọn một người chơi để theo dõi. Nếu người đó chết, bạn sẽ trở thành vai trò của họ.',
+    },
+    supported: true,
+    ruleSource: SRC,
+    seerPerceivedAsWolf: false,
+    recognitionGroup: 'none',
+    canParticipateInWolfAttack: false,
+  },
+  {
+    id: 'drunk',
+    name: 'Say rượu',
+    englishName: 'Drunk',
+    expansion: 'base_switching',
+    faction: 'villager',
+    balanceScore: -3,
+    quantity: 1,
+    description:
+      'Hai đêm đầu hoạt động như Dân làng. Đến đêm thứ ba sẽ thức dậy nhận biết vai trò thật sự từ lá bài dự phòng.',
+    difficulty: 3,
+    abilities: [
+      {
+        id: 'drunk_reveal',
+        name: 'Tỉnh rượu đêm 3',
+        type: 'CHANGE_FACTION',
+        phase: 'PASSIVE',
+        priority: 3,
+        targetRule: 'none',
+        maxUses: 1,
+        allowRepeatTarget: false,
+        allowSelfTarget: false,
+        description: 'Biết thân phận thật từ đêm thứ 3.',
+      },
+    ],
+    winConditions: [
+      {
+        type: 'ELIMINATE_WOLVES',
+        description: 'Theo phe Dân hai đêm đầu, sau đó theo phe của vai trò thật.',
+      },
+    ],
+    dependencies: [],
+    conflicts: [],
+    synergies: [],
+    counters: ['seer'],
+    narration: {
+      promptTitle: 'Say rượu còn mơ màng',
+      promptInstruction: 'Trong hai đêm đầu bạn hành động như Dân làng. Đến đêm thứ 3 bạn sẽ biết vai trò thật.',
+    },
+    supported: true,
+    ruleSource: SRC,
+    seerPerceivedAsWolf: false,
+    recognitionGroup: 'none',
+    canParticipateInWolfAttack: false,
+  },
+];

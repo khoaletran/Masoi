@@ -1,0 +1,56 @@
+@import "tailwindcss";
+
+@theme {
+  --color-obsidian: #101218;
+  --color-slate-card: #202531;
+  --color-slate-elevated: #282e3d;
+  --color-wolf: #a63d46;
+  --color-gold: #c9a66b;
+  --color-villager: #6989b5;
+  --color-parchment: #ede6d8;
+  --color-ash: #9ea5b3;
+
+  --font-display: 'Playfair Display', Georgia, 'Times New Roman', serif;
+  --font-sans: 'Be Vietnam Pro', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+:root {
+  color-scheme: dark;
+}
+
+html,
+body {
+  background-color: #101218;
+  color: #ede6d8;
+  font-family: var(--font-sans);
+  min-height: 100dvh;
+  overscroll-behavior-y: contain;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.parchment-grain {
+  background-image:
+    radial-gradient(circle at 20% 15%, rgba(201, 166, 107, 0.08) 0%, transparent 45%),
+    radial-gradient(circle at 80% 85%, rgba(32, 37, 49, 0.5) 0%, transparent 55%),
+    linear-gradient(180deg, rgba(32, 37, 49, 0.92) 0%, rgba(20, 23, 31, 0.97) 100%);
+}
+
+.neutral-slate-surface {
+  background-image:
+    radial-gradient(circle at 50% 0%, rgba(201, 166, 107, 0.06) 0%, transparent 50%),
+    linear-gradient(180deg, #202531 0%, #171b24 100%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
