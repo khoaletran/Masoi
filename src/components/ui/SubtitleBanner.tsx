@@ -9,20 +9,22 @@ export function SubtitleBanner() {
 
   return (
     <div
-      className="fixed bottom-3 left-1/2 z-40 w-[calc(100%-1.5rem)] max-w-md -translate-x-1/2 rounded-xl border border-[#C9A66B]/35 bg-[#12151D]/95 px-3.5 py-2.5 shadow-2xl backdrop-blur-md"
+      className="fixed bottom-4 left-1/2 z-40 w-[calc(100%-2rem)] max-w-xl -translate-x-1/2 rounded-xl border border-[#EDE8DF]/12 bg-[#18181A]/95 px-3.5 py-2.5 backdrop-blur-md"
       role="status"
       aria-live="polite"
     >
-      <div className="flex items-start gap-2.5">
+      <div className="flex items-center gap-2.5">
         <button
           type="button"
           onClick={() => narrate(subtitle)}
           aria-label="Đọc lại lời quản trò"
-          className="mt-0.5 shrink-0 rounded-lg bg-[#202531] p-1.5 text-[#C9A66B] hover:bg-[#282E3D] cursor-pointer"
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#EDE8DF]/10 bg-[#212124] text-[#C9A66B] transition-colors duration-150 hover:bg-[#2A2A2E] cursor-pointer"
         >
-          <Volume2 className="h-4 w-4" />
+          <Volume2 className="h-4 w-4" strokeWidth={1.5} />
         </button>
-        <p className="text-xs leading-relaxed text-[#EDE6D8]">{subtitle}</p>
+        <p className="min-w-0 flex-1 truncate text-xs text-[#EDE8DF]" title={subtitle}>
+          {subtitle}
+        </p>
       </div>
     </div>
   );

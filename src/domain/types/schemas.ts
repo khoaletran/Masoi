@@ -16,6 +16,7 @@ export const FactionSchema = z.enum(['villager', 'werewolf', 'third_party', 'lov
 
 export const NarrationStyleSchema = z.enum([
   'horror',
+  'detective',
   'fairytale',
   'vietnamese_village',
   'humorous',
@@ -51,6 +52,7 @@ export const GameConfigSchema = z.object({
   strictBlindTimer: z.boolean(),
   reducedMotion: z.boolean(),
   seed: z.number().int(),
+  storyId: z.string().min(1).optional(),
 });
 
 export const AppSettingsSchema = z.object({
@@ -64,6 +66,7 @@ export const AppSettingsSchema = z.object({
   reducedMotion: z.boolean(),
   defaultTurnDurationSeconds: z.number().int().min(5).max(60),
   defaultDiscussionDurationSeconds: z.number().int().min(30).max(1200),
+  lastStoryId: z.string().nullable().optional(),
 });
 
 export const CardInventorySchema = z.record(z.string(), z.number().int().min(0).max(99));

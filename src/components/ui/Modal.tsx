@@ -18,19 +18,19 @@ export function Modal({ open, title, onClose, children }: ModalProps) {
       aria-modal="true"
       aria-label={title}
     >
-      <div className="w-full max-w-md rounded-2xl border border-[#C9A66B]/30 bg-[#1B1F2A] p-5 shadow-2xl">
-        <div className="mb-3 flex items-center justify-between border-b border-[#C9A66B]/15 pb-3">
-          <h2 className="font-display text-lg font-bold text-[#EDE6D8]">{title}</h2>
+      <div className="w-full max-w-md rounded-2xl border border-[#EDE8DF]/12 bg-[#18181A] p-5">
+        <div className="mb-3 flex items-center justify-between border-b border-[#EDE8DF]/8 pb-3">
+          <h2 className="font-display text-lg font-medium text-[#EDE8DF]">{title}</h2>
           <button
             type="button"
             onClick={onClose}
             aria-label="Đóng"
-            className="rounded-lg p-1.5 text-[#9EA5B3] hover:bg-[#282E3D] hover:text-[#EDE6D8] cursor-pointer"
+            className="rounded-lg p-1.5 text-[#A6A198] transition-colors duration-150 hover:bg-[#212124] hover:text-[#EDE8DF] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C9A66B] cursor-pointer"
           >
-            <X className="h-5 w-5" />
+            <X className="h-4 w-4" strokeWidth={1.5} />
           </button>
         </div>
-        <div className="max-h-[75dvh] overflow-y-auto text-sm text-[#D6D9E0]">{children}</div>
+        <div className="max-h-[75dvh] overflow-y-auto text-sm text-[#EDE8DF]">{children}</div>
       </div>
     </div>
   );

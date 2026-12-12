@@ -9,8 +9,8 @@ interface SurfaceCardProps {
 export function SurfaceCard({ children, className = '', neutral = false }: SurfaceCardProps) {
   return (
     <div
-      className={`rounded-2xl border border-[#C9A66B]/20 p-4 shadow-xl shadow-black/40 ${
-        neutral ? 'neutral-slate-surface' : 'parchment-grain'
+      className={`rounded-2xl border border-[#EDE8DF]/8 p-5 ${
+        neutral ? 'bg-[#161618]' : 'bg-[#18181A]'
       } ${className}`}
     >
       {children}

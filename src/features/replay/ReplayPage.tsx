@@ -77,29 +77,33 @@ export function ReplayPage() {
 
   if (loading) {
     return (
-      <PageShell title="Xem lại diễn biến" backTo="/stats">
-        <SurfaceCard>Đang tải nhật ký trận đấu...</SurfaceCard>
+      <PageShell title="Xem lại diễn biến" width="default" backTo="/stats">
+        <SurfaceCard>
+          <p className="text-sm text-[#A6A198]">Đang tải nhật ký trận đấu...</p>
+        </SurfaceCard>
       </PageShell>
     );
   }
 
   if (!game) {
     return (
-      <PageShell title="Xem lại diễn biến" backTo="/stats">
-        <SurfaceCard>Không tìm thấy dữ liệu trận đấu này.</SurfaceCard>
+      <PageShell title="Xem lại diễn biến" width="default" backTo="/stats">
+        <SurfaceCard>
+          <p className="text-sm text-[#A6A198]">Không tìm thấy dữ liệu trận đấu này.</p>
+        </SurfaceCard>
       </PageShell>
     );
   }
 
   if (game.phase !== 'GAME_OVER') {
     return (
-      <PageShell title="Xem lại diễn biến" backTo="/play">
-        <SurfaceCard className="text-center py-8">
-          <Lock className="mx-auto mb-2 h-8 w-8 text-[#C9A66B]" />
-          <p className="font-display text-base font-bold text-[#EDE6D8]">
+      <PageShell title="Xem lại diễn biến" width="default" backTo="/play">
+        <SurfaceCard className="py-8 text-center">
+          <Lock className="mx-auto mb-3 h-7 w-7 text-[#C9A66B]" strokeWidth={1.5} />
+          <p className="font-display text-base font-medium text-[#EDE8DF]">
             Replay đang bị khóa
           </p>
-          <p className="mt-1 text-xs text-[#9EA5B3]">
+          <p className="mt-1 text-xs text-[#A6A198]">
             Thông tin bí mật chỉ được mở khóa sau khi trận đấu kết thúc để bảo toàn luật chơi.
           </p>
         </SurfaceCard>
@@ -110,20 +114,30 @@ export function ReplayPage() {
   return (
     <PageShell
       title="Nhật ký Replay"
-      subtitle={`${game.players.length} người chơi • ${game.result?.endedAtNightOrDay ?? ''}`}
+      subtitle={`${game.players.length} người chơi · ${game.result?.endedAtNightOrDay ?? ''}`}
+      width="default"
       backTo="/stats"
     >
-      <div className="space-y-3">
+      <div className="space-y-4">
         <SurfaceCard>
-          <div className="flex items-center gap-2 mb-2">
-            <ScrollText className="h-4 w-4 text-[#C9A66B]" />
-            <h2 className="font-display text-base font-bold text-[#EDE6D8]">
+          <div className="mb-3 flex items-center gap-2">
+            <ScrollText className="h-4 w-4 text-[#A6A198]" strokeWidth={1.5} />
+            <h2 className="font-display text-base font-medium text-[#EDE8DF]">
               Phân vai gốc của ván đấu
             </h2>
           </div>
           <div className="flex flex-wrap gap-1.5">
             {game.players.map((p) => (
-              <Badge key={p.id} tone={p.actualFaction === 'werewolf' ? 'wolf' : p.actualFaction === 'villager' ? 'villager' : 'third_party'}>
+              <Badge
+                key={p.id}
+                tone={
+                  p.actualFaction === 'werewolf'
+                    ? 'wolf'
+                    : p.actualFaction === 'villager'
+                      ? 'villager'
+                      : 'third_party'
+                }
+              >
                 {p.name}: {getRoleName(p.originalRoleId)}
               </Badge>
             ))}
@@ -131,14 +145,16 @@ export function ReplayPage() {
         </SurfaceCard>
 
         <SurfaceCard>
-          <h2 className="font-display text-base font-bold text-[#EDE6D8] mb-3">
+          <h2 className="mb-3 font-display text-base font-medium text-[#EDE8DF]">
             Dòng thời gian đầy đủ
           </h2>
-          <div className="space-y-2 border-l border-[#C9A66B]/25 pl-3">
+          <div className="space-y-2.5 border-l border-[#EDE8DF]/12 pl-3.5">
             {game.eventLog.map((ev) => (
               <div key={ev.id} className="text-xs leading-relaxed">
-                <span className="font-semibold text-[#C9A66B]">[{ev.nightOrDay}] </span>
-                <span className="text-[#EDE6D8]">{formatEventLine(ev, game)}</span>
+                <span className="font-mono-num mr-1.5 font-medium text-[#C9A66B]">
+                  [{ev.nightOrDay}]
+                </span>
+                <span className="text-[#EDE8DF]">{formatEventLine(ev, game)}</span>
               </div>
             ))}
           </div>

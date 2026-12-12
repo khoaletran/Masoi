@@ -26,6 +26,7 @@ export const DEFAULT_APP_SETTINGS: AppSettings = {
   reducedMotion: false,
   defaultTurnDurationSeconds: 15,
   defaultDiscussionDurationSeconds: 180,
+  lastStoryId: null,
 };
 
 export interface RealStatisticsSummary {

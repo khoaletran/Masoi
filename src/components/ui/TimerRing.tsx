@@ -23,15 +23,15 @@ export function TimerRing({
 
   return (
     <div className="inline-flex items-center gap-2.5">
-      <div className="relative h-14 w-14 flex items-center justify-center">
+      <div className="relative flex h-14 w-14 items-center justify-center">
         <svg className="h-14 w-14 -rotate-90" viewBox="0 0 64 64" aria-hidden="true">
           <circle
             cx="32"
             cy="32"
             r={radius}
             fill="none"
-            stroke="#282E3D"
-            strokeWidth="4"
+            stroke="#212124"
+            strokeWidth="3.5"
           />
           <circle
             cx="32"
@@ -39,16 +39,18 @@ export function TimerRing({
             r={radius}
             fill="none"
             stroke="#C9A66B"
-            strokeWidth="4"
+            strokeWidth="3.5"
             strokeLinecap="round"
             strokeDasharray={circumference}
             strokeDashoffset={offset}
-            className="transition-all duration-300"
+            className="transition-[stroke-dashoffset] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
           />
         </svg>
-        <span className="absolute text-xs font-bold tabular-nums text-[#EDE6D8]">{formatted}</span>
+        <span className="font-mono-num absolute text-xs font-medium text-[#EDE8DF]">
+          {formatted}
+        </span>
       </div>
-      {label ? <span className="text-xs text-[#9EA5B3]">{label}</span> : null}
+      {label ? <span className="text-xs text-[#A6A198]">{label}</span> : null}
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import { Check, Lock, Shield, Users } from 'lucide-react';
+import { Check, EyeOff, Lock, Shield, Users } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useAppStore } from '@/application/stores/useAppStore';
 import { renderNarrationLine } from '@/data/narration/templates';
@@ -22,6 +22,7 @@ export function BlindTurnView() {
   const [witchPoisonTargetId, setWitchPoisonTargetId] = useState<string | null>(null);
   const [secondsLeft, setSecondsLeft] = useState(game.config.turnDurationSeconds);
   const [submitting, setSubmitting] = useState(false);
+  const [resultCovered, setResultCovered] = useState(false);
 
   // Reset local turn form when player or round changes
   useEffect(() => {
@@ -30,6 +31,7 @@ export function BlindTurnView() {
     setWitchPoisonTargetId(null);
     setSecondsLeft(game.config.turnDurationSeconds);
     setSubmitting(false);
+    setResultCovered(false);
   }, [currentPlayerId, roundState.roundType, game.nightNumber, game.config.turnDurationSeconds]);
 
   // Speak player turn call on HANDOFF
@@ -144,32 +146,33 @@ export function BlindTurnView() {
     await completeBlindTurn();
   };
 
-  const progressLabel = `Đêm ${game.nightNumber} • Vòng ${game.currentRoundIndex + 1}/${game.plannedNightRounds.length} • Lượt ${roundState.currentTurnIndex + 1}/${roundState.turnOrder.length}`;
-
   if (blindUiStep === 'HANDOFF') {
     return (
       <div className="flex flex-1 flex-col justify-center space-y-4">
-        <SurfaceCard neutral className="text-center py-8 px-5">
-          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-[#C9A66B]/30 bg-[#141720]">
-            <Shield className="h-6 w-6 text-[#C9A66B]" />
+        <SurfaceCard neutral className="px-5 py-8 text-center">
+          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl border border-[#EDE8DF]/10 bg-[#212124]">
+            <Shield className="h-5 w-5 text-[#C9A66B]" strokeWidth={1.5} />
           </div>
-          <p className="text-xs font-semibold uppercase tracking-widest text-[#C9A66B]">
-            {progressLabel}
+          <p className="text-xs font-medium text-[#A6A198]">
+            Đêm <span className="tabular-nums">{game.nightNumber}</span>, lượt{' '}
+            <span className="tabular-nums">
+              {roundState.currentTurnIndex + 1}/{roundState.turnOrder.length}
+            </span>
           </p>
-          <h2 className="mt-2 font-display text-2xl font-bold text-[#EDE6D8]">
-            {prompt.playerName}
+          <h2 className="mt-2 font-display text-2xl font-medium text-[#EDE8DF]">
+            Đưa máy cho {prompt.playerName}
           </h2>
-          <p className="mt-2 text-sm text-[#9EA5B3]">
-            Hãy cầm điện thoại, quay màn hình về phía riêng tư rồi mở lượt.
+          <p className="mt-2 text-sm text-[#A6A198]">
+            Giữ màn hình riêng tư trước khi mở lượt.
           </p>
           <Button
             size="lg"
-            variant="neutral"
+            variant="primary"
             fullWidth
-            className="mt-6 border-[#C9A66B] bg-[#C9A66B] text-[#101218] font-semibold"
+            className="mt-6"
             onClick={revealBlindTurnAction}
           >
-            Tôi là {prompt.playerName} — Mở lượt
+            Tôi là {prompt.playerName}
           </Button>
         </SurfaceCard>
       </div>
@@ -180,12 +183,10 @@ export function BlindTurnView() {
     return (
       <PrivacyCurtain label="Thao tác ban đêm đang được che">
         <SurfaceCard neutral className="space-y-4">
-          <div className="flex items-center justify-between gap-2 border-b border-[#C9A66B]/15 pb-3">
+          <div className="flex items-center justify-between gap-3 border-b border-[#EDE8DF]/8 pb-3">
             <div className="min-w-0">
-              <p className="text-xs font-semibold uppercase tracking-wider text-[#C9A66B]">
-                {prompt.playerName}
-              </p>
-              <h2 className="truncate font-display text-lg font-bold text-[#EDE6D8]">
+              <p className="text-xs font-medium text-[#C9A66B]">{prompt.playerName}</p>
+              <h2 className="truncate font-display text-lg font-medium text-[#EDE8DF]">
                 {prompt.heading}
               </h2>
             </div>
@@ -195,46 +196,46 @@ export function BlindTurnView() {
             />
           </div>
 
-          <p className="text-xs leading-relaxed text-[#D6D9E0]">{prompt.instruction}</p>
+          <p className="text-xs leading-relaxed text-[#A6A198]">{prompt.instruction}</p>
 
           {prompt.privateNotice ? (
-            <div className="rounded-xl border border-[#C9A66B]/30 bg-[#141720] p-3 text-xs text-[#e4c48a]">
+            <div className="rounded-xl border border-[#C9A66B]/25 bg-[#141416] p-3 text-xs text-[#D8B982]">
               {prompt.privateNotice}
             </div>
           ) : null}
 
           {prompt.teammateHintNames.length > 0 ? (
-            <div className="flex items-start gap-2 rounded-xl border border-[#C9A66B]/25 bg-[#141720] p-3 text-xs text-[#EDE6D8]">
-              <Users className="h-4 w-4 shrink-0 text-[#C9A66B] mt-0.5" />
+            <div className="flex items-start gap-2 rounded-xl border border-[#EDE8DF]/10 bg-[#141416] p-3 text-xs text-[#EDE8DF]">
+              <Users className="mt-0.5 h-4 w-4 shrink-0 text-[#C9A66B]" strokeWidth={1.5} />
               <div>
-                <span className="font-semibold text-[#C9A66B]">Đồng đội cùng nhóm: </span>
+                <span className="font-medium text-[#C9A66B]">Đồng đội cùng nhóm: </span>
                 <span>{prompt.teammateHintNames.join(', ')}</span>
               </div>
             </div>
           ) : null}
 
           {prompt.wolfProposalHint ? (
-            <div className="rounded-xl border border-[#C9A66B]/25 bg-[#141720] p-2.5 text-xs text-[#D6D9E0]">
-              <span className="font-semibold text-[#C9A66B]">Đề xuất trước đó: </span>
+            <div className="rounded-xl border border-[#EDE8DF]/10 bg-[#141416] p-3 text-xs text-[#A6A198]">
+              <span className="font-medium text-[#C9A66B]">Đề xuất trước đó: </span>
               {prompt.wolfProposalHint}
             </div>
           ) : null}
 
           {prompt.selectionMode === 'witch_dual' ? (
             <div className="space-y-3">
-              <div className="rounded-xl border border-[#C9A66B]/25 bg-[#141720] p-3">
-                <p className="text-xs text-[#9EA5B3]">Mục tiêu của bầy Sói đêm nay</p>
-                <p className="mt-1 font-display text-base font-bold text-[#EDE6D8]">
+              <div className="rounded-xl border border-[#EDE8DF]/10 bg-[#141416] p-3">
+                <p className="text-xs text-[#A6A198]">Mục tiêu của bầy Sói đêm nay</p>
+                <p className="mt-1 font-display text-base font-medium text-[#EDE8DF]">
                   {prompt.witchVictimName ?? 'Không có nạn nhân nào'}
                 </p>
                 {prompt.witchVictimName && prompt.witchHealRemaining > 0 ? (
                   <button
                     type="button"
                     onClick={() => setWitchHealSelected((v) => !v)}
-                    className={`mt-2.5 w-full rounded-xl border px-3 py-2 text-xs font-semibold cursor-pointer ${
+                    className={`mt-3 h-10 w-full rounded-lg border px-3 text-xs font-medium transition-colors duration-150 cursor-pointer ${
                       witchHealSelected
-                        ? 'border-[#C9A66B] bg-[#C9A66B] text-[#101218]'
-                        : 'border-[#C9A66B]/30 bg-[#202531] text-[#EDE6D8]'
+                        ? 'border-[#C9A66B] bg-[#C9A66B] text-[#121213]'
+                        : 'border-[#EDE8DF]/10 bg-[#212124] text-[#EDE8DF] hover:bg-[#2A2A2E]'
                     }`}
                   >
                     {witchHealSelected
@@ -242,14 +243,15 @@ export function BlindTurnView() {
                       : `Dùng bình cứu (còn ${prompt.witchHealRemaining})`}
                   </button>
                 ) : (
-                  <p className="mt-1.5 text-xs text-[#9EA5B3]">
-                    Bình cứu: {prompt.witchHealRemaining > 0 ? 'Không có nạn nhân để cứu' : 'Đã dùng hết'}
+                  <p className="mt-1.5 text-xs text-[#7D7972]">
+                    Bình cứu:{' '}
+                    {prompt.witchHealRemaining > 0 ? 'Không có nạn nhân để cứu' : 'Đã dùng hết'}
                   </p>
                 )}
               </div>
 
-              <div className="rounded-xl border border-[#C9A66B]/20 bg-[#141720] p-3">
-                <p className="text-xs font-semibold text-[#C9A66B] mb-2">
+              <div className="rounded-xl border border-[#EDE8DF]/10 bg-[#141416] p-3">
+                <p className="mb-2 text-xs font-medium text-[#C9A66B]">
                   Bình thuốc độc (còn {prompt.witchPoisonRemaining})
                 </p>
                 {prompt.witchPoisonRemaining > 0 ? (
@@ -263,10 +265,10 @@ export function BlindTurnView() {
                           onClick={() =>
                             setWitchPoisonTargetId((prev) => (prev === opt.id ? null : opt.id))
                           }
-                          className={`min-h-[44px] rounded-xl border px-2.5 py-2 text-left text-xs font-medium cursor-pointer ${
+                          className={`min-h-11 rounded-lg border px-3 py-2 text-left text-xs font-medium transition-colors duration-150 cursor-pointer ${
                             active
-                              ? 'border-[#C9A66B] bg-[#C9A66B] text-[#101218] font-semibold'
-                              : 'border-[#C9A66B]/20 bg-[#202531] text-[#EDE6D8]'
+                              ? 'border-[#C9A66B] bg-[#C9A66B] text-[#121213]'
+                              : 'border-[#EDE8DF]/10 bg-[#212124] text-[#EDE8DF] hover:bg-[#2A2A2E]'
                           }`}
                         >
                           {opt.label}
@@ -275,7 +277,7 @@ export function BlindTurnView() {
                     })}
                   </div>
                 ) : (
-                  <p className="text-xs text-[#9EA5B3]">Bạn đã sử dụng hết bình độc.</p>
+                  <p className="text-xs text-[#7D7972]">Bạn đã sử dụng hết bình độc.</p>
                 )}
               </div>
             </div>
@@ -288,17 +290,17 @@ export function BlindTurnView() {
                     key={opt.id}
                     type="button"
                     onClick={() => toggleTarget(opt.id)}
-                    className={`min-h-[48px] rounded-xl border px-3 py-2 text-left transition cursor-pointer ${
+                    className={`min-h-12 rounded-xl border px-3 py-2 text-left transition-colors duration-150 cursor-pointer ${
                       active
-                        ? 'border-[#C9A66B] bg-[#C9A66B] text-[#101218]'
-                        : 'border-[#C9A66B]/20 bg-[#151821] text-[#EDE6D8] hover:border-[#C9A66B]/50'
+                        ? 'border-[#C9A66B] bg-[#C9A66B] text-[#121213]'
+                        : 'border-[#EDE8DF]/10 bg-[#212124] text-[#EDE8DF] hover:bg-[#2A2A2E]'
                     }`}
                   >
-                    <p className="truncate text-sm font-semibold">{opt.label}</p>
+                    <p className="truncate text-sm font-medium">{opt.label}</p>
                     {opt.sublabel ? (
                       <p
-                        className={`text-[11px] ${
-                          active ? 'text-[#101218]/75' : 'text-[#9EA5B3]'
+                        className={`text-xs ${
+                          active ? 'text-[#121213]/75' : 'text-[#A6A198]'
                         }`}
                       >
                         {opt.sublabel}
@@ -317,7 +319,7 @@ export function BlindTurnView() {
               disabled={!canConfirmAction || submitting}
               onClick={() => void handleSubmit(false)}
             >
-              <Check className="h-4 w-4" />
+              <Check className="h-4 w-4" strokeWidth={1.5} />
               Xác nhận
             </Button>
             {prompt.allowSkip ? (
@@ -337,52 +339,114 @@ export function BlindTurnView() {
     );
   }
 
-  // RESULT step with strict blind timer lock to prevent timing leaks
+  // RESULT step:
+  // 1. Show private result clearly (Kết quả soi -> Target -> VERDICT) with "Che kết quả" button
+  // 2. Once covered, show neutral wait screen ("Đã xong · 07 giây") with NO result visible,
+  //    or advance directly to next player's HANDOFF once timer is 0.
   const outcome = game.lastTurnOutcome;
+  const submittedAction = roundState.actions[currentPlayerId];
+  const isInvestigation =
+    submittedAction &&
+    !submittedAction.skip &&
+    (submittedAction.kind === 'SEER_INSPECT' ||
+      submittedAction.kind === 'AURA_SEER_INSPECT' ||
+      submittedAction.kind === 'PI_INSPECT' ||
+      submittedAction.kind === 'SORCERESS_INSPECT');
+  const inspectedTarget =
+    submittedAction?.targetIds[0]
+      ? game.players.find((p) => p.id === submittedAction.targetIds[0])
+      : undefined;
+
   const mustWait = game.config.strictBlindTimer && secondsLeft > 0;
+  const formattedSeconds = `${String(secondsLeft).padStart(2, '0')} giây`;
+  const nextPlayerId = roundState.turnOrder[roundState.currentTurnIndex + 1];
+  const nextPlayerName = nextPlayerId
+    ? game.players.find((p) => p.id === nextPlayerId)?.name
+    : null;
+
+  if (resultCovered) {
+    return (
+      <div className="flex flex-1 flex-col justify-center">
+        <SurfaceCard neutral className="space-y-4 px-5 py-8 text-center">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl border border-[#EDE8DF]/10 bg-[#212124]">
+            <Lock className="h-5 w-5 text-[#C9A66B]" strokeWidth={1.5} />
+          </div>
+          <p className="font-mono-num text-sm font-medium text-[#C9A66B]">
+            {mustWait ? `Đã xong · ${formattedSeconds}` : 'Đã xong'}
+          </p>
+          <h2 className="font-display text-2xl font-medium text-[#EDE8DF]">
+            {nextPlayerName ? `Đưa máy cho ${nextPlayerName}` : 'Hoàn tất vòng đêm'}
+          </h2>
+          {mustWait ? (
+            <div className="flex justify-center pt-1">
+              <TimerRing
+                secondsRemaining={secondsLeft}
+                totalSeconds={game.config.turnDurationSeconds}
+              />
+            </div>
+          ) : null}
+          <Button
+            size="lg"
+            fullWidth
+            disabled={mustWait}
+            onClick={() => void handleFinishTurn()}
+          >
+            {mustWait
+              ? `Đang chờ (${formattedSeconds})`
+              : nextPlayerName
+                ? `Mở lượt ${nextPlayerName}`
+                : 'Tiếp tục'}
+          </Button>
+        </SurfaceCard>
+      </div>
+    );
+  }
 
   return (
-    <PrivacyCurtain label="Kết quả lượt đang được che">
-      <SurfaceCard neutral className="text-center space-y-4 py-6 px-5">
-        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border border-[#C9A66B]/30 bg-[#141720]">
-          <Lock className="h-5 w-5 text-[#C9A66B]" />
-        </div>
-        <p className="text-xs font-semibold uppercase tracking-widest text-[#C9A66B]">
-          {prompt.playerName} • Hoàn tất
-        </p>
-        <h2 className="font-display text-xl font-bold text-[#EDE6D8]">
-          {outcome?.heading ?? 'Đã ghi nhận lựa chọn'}
-        </h2>
-        <p className="text-sm text-[#EDE6D8]">{outcome?.summary}</p>
-        {outcome && outcome.details.length > 0 ? (
-          <div className="rounded-xl border border-[#C9A66B]/30 bg-[#141720] p-3 text-xs text-[#e4c48a] space-y-1">
-            {outcome.details.map((line, i) => (
-              <p key={i}>{line}</p>
-            ))}
-          </div>
-        ) : null}
-
-        {mustWait ? (
-          <div className="flex flex-col items-center gap-2 pt-2">
-            <TimerRing
-              secondsRemaining={secondsLeft}
-              totalSeconds={game.config.turnDurationSeconds}
-            />
-            <p className="text-xs text-[#9EA5B3]">
-              Đang đồng bộ thời gian lượt ẩn danh để tránh lộ vai trò qua tốc độ bấm...
+    <div className="flex flex-1 flex-col justify-center">
+      <SurfaceCard neutral className="space-y-5 px-5 py-7 text-center">
+        {isInvestigation && outcome ? (
+          <div className="space-y-2 py-2">
+            <p className="text-xs font-medium text-[#A6A198]">Kết quả soi</p>
+            {inspectedTarget ? (
+              <p className="text-lg font-medium text-[#EDE8DF]">{inspectedTarget.name}</p>
+            ) : null}
+            <p className="font-display text-3xl sm:text-4xl font-semibold tracking-tight text-[#C9A66B]">
+              {outcome.summary.toUpperCase()}
             </p>
+            {submittedAction?.kind === 'PI_INSPECT' && outcome.details[0] ? (
+              <p className="pt-2 text-xs text-[#A6A198]">{outcome.details[0]}</p>
+            ) : null}
           </div>
-        ) : null}
+        ) : (
+          <div className="space-y-2 py-2">
+            <div className="mx-auto mb-2 flex h-11 w-11 items-center justify-center rounded-xl border border-[#EDE8DF]/10 bg-[#212124]">
+              <Check className="h-5 w-5 text-[#C9A66B]" strokeWidth={1.5} />
+            </div>
+            <h2 className="font-display text-2xl font-medium text-[#EDE8DF]">
+              {outcome?.heading ?? 'Đã ghi nhận'}
+            </h2>
+            {outcome?.summary ? (
+              <p className="text-sm text-[#A6A198]">{outcome.summary}</p>
+            ) : null}
+          </div>
+        )}
 
         <Button
           size="lg"
           fullWidth
-          disabled={mustWait}
-          onClick={() => void handleFinishTurn()}
+          onClick={() => {
+            if (mustWait) {
+              setResultCovered(true);
+            } else {
+              void handleFinishTurn();
+            }
+          }}
         >
-          {mustWait ? `Chờ hết giờ (${secondsLeft}s)` : 'Đặt máy xuống & Chuyển lượt'}
+          <EyeOff className="h-4 w-4" strokeWidth={1.5} />
+          Che kết quả
         </Button>
       </SurfaceCard>
-    </PrivacyCurtain>
+    </div>
   );
 }

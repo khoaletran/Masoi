@@ -1,15 +1,16 @@
-import { AlertTriangle, Check, Lock, Shield } from 'lucide-react';
+import { AlertTriangle, Check, Shield } from 'lucide-react';
 import { useState } from 'react';
 import { useAppStore } from '@/application/stores/useAppStore';
 import { getRoleById } from '@/data/roles';
 import { Button, PrivacyCurtain, RoleGlyph, SurfaceCard } from '@/components/ui';
 
-type RegistrationStep = 'HANDOFF' | 'PICK' | 'CONFIRM' | 'MASKED_NEXT';
+type RegistrationStep = 'HANDOFF' | 'PICK' | 'CONFIRM';
 
 // Strict single-device Secret Role Input:
 // - Never shows remaining role counts
 // - Never shows previous player selections
 // - Neutral colors only (no faction color leaks)
+// - 3-step loop per player: HANDOFF -> PICK -> CONFIRM ("Xác nhận và che" -> next HANDOFF)
 export function SecretRoleInputView() {
   const game = useAppStore((s) => s.activeGame)!;
   const registerRole = useAppStore((s) => s.registerRoleForPlayer);
@@ -33,7 +34,7 @@ export function SecretRoleInputView() {
   if (!currentPlayer) {
     return (
       <SurfaceCard neutral>
-        <p className="text-center text-sm text-[#EDE6D8]">Đang đối chiếu bộ bài...</p>
+        <p className="text-center text-sm text-[#EDE8DF]">Đang đối chiếu bộ bài...</p>
       </SurfaceCard>
     );
   }
@@ -44,17 +45,10 @@ export function SecretRoleInputView() {
     try {
       await registerRole(currentPlayer.id, chosenRoleId);
       if (isLastPlayer) {
-        const ok = await finalizeRegistration();
-        setChosenRoleId(null);
-        setStep('HANDOFF');
-        if (!ok) {
-          // Mismatch resets cleanly to Player 1 without blaming anyone
-          return;
-        }
-      } else {
-        setChosenRoleId(null);
-        setStep('MASKED_NEXT');
+        await finalizeRegistration();
       }
+      setChosenRoleId(null);
+      setStep('HANDOFF');
     } finally {
       setVerifying(false);
     }
@@ -64,33 +58,33 @@ export function SecretRoleInputView() {
     return (
       <div className="flex flex-1 flex-col justify-center space-y-4">
         {game.registration.mismatchDetected ? (
-          <SurfaceCard neutral className="border-[#C9A66B]/60">
-            <div className="flex items-start gap-2.5 text-xs text-[#e4c48a]">
-              <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5 text-[#C9A66B]" />
+          <SurfaceCard neutral className="border-[#C9A66B]/40">
+            <div className="flex items-start gap-2.5 text-xs text-[#D8B982]">
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#C9A66B]" strokeWidth={1.5} />
               <div>
-                <p className="font-semibold text-[#EDE6D8]">
-                  Bộ bài đã nhập chưa khớp với tổ hợp đã chọn (Lần kiểm tra #{game.registration.attemptCount}).
+                <p className="font-medium text-[#EDE8DF]">
+                  Bộ bài đã nhập chưa khớp với tổ hợp đã chọn (Lần #{game.registration.attemptCount}).
                 </p>
-                <p className="mt-1 text-[#9EA5B3]">
-                  Không công bố người nhập nhầm để giữ bí mật. Mọi người vui lòng kiểm tra kỹ lá bài trên tay và nhập lại từ đầu.
+                <p className="mt-1 text-[#A6A198]">
+                  Không công bố người nhập nhầm để giữ bí mật. Mọi người kiểm tra lại lá bài và nhập lại từ đầu.
                 </p>
               </div>
             </div>
           </SurfaceCard>
         ) : null}
 
-        <SurfaceCard neutral className="text-center py-8 px-5">
-          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-[#C9A66B]/30 bg-[#141720]">
-            <Shield className="h-6 w-6 text-[#C9A66B]" />
+        <SurfaceCard neutral className="px-5 py-8 text-center">
+          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl border border-[#EDE8DF]/10 bg-[#212124]">
+            <Shield className="h-5 w-5 text-[#C9A66B]" strokeWidth={1.5} />
           </div>
-          <p className="text-xs font-semibold uppercase tracking-widest text-[#C9A66B]">
-            Nhập vai bí mật • Bước 1/4
+          <p className="text-xs font-medium text-[#C9A66B]">
+            Người <span className="tabular-nums">{idx + 1}/{players.length}</span>
           </p>
-          <h2 className="mt-2 font-display text-2xl font-bold text-[#EDE6D8]">
-            {currentPlayer.name}
+          <h2 className="mt-2 font-display text-2xl font-medium text-[#EDE8DF]">
+            Đưa máy cho {currentPlayer.name}
           </h2>
-          <p className="mt-2 text-sm text-[#9EA5B3]">
-            Hãy cầm lấy điện thoại, đảm bảo không có ai nhìn trộm màn hình của bạn.
+          <p className="mt-2 text-sm text-[#A6A198]">
+            Giữ màn hình kín đáo trước khi mở.
           </p>
           <Button
             size="lg"
@@ -98,7 +92,7 @@ export function SecretRoleInputView() {
             className="mt-6"
             onClick={() => setStep('PICK')}
           >
-            Tôi đã sẵn sàng
+            Tôi là {currentPlayer.name}
           </Button>
         </SurfaceCard>
       </div>
@@ -109,17 +103,17 @@ export function SecretRoleInputView() {
     return (
       <PrivacyCurtain label="Danh sách vai trò đang được che">
         <SurfaceCard neutral>
-          <p className="text-xs font-semibold uppercase tracking-widest text-[#C9A66B]">
-            {currentPlayer.name} • Bước 2/4
+          <p className="text-xs font-medium text-[#C9A66B]">
+            {currentPlayer.name} — Chọn lá bài
           </p>
-          <h2 className="mt-1 font-display text-xl font-bold text-[#EDE6D8]">
-            Chọn lá bài trên tay bạn
+          <h2 className="mt-1 font-display text-xl font-medium text-[#EDE8DF]">
+            Lá bài trên tay bạn là gì?
           </h2>
-          <p className="mt-1 text-xs text-[#9EA5B3]">
-            Danh sách không hiển thị số lượng lá còn lại để bảo mật vai trò người trước.
+          <p className="mt-1 text-xs text-[#A6A198]">
+            Không hiển thị số lượng lá còn lại để giữ bí mật người trước.
           </p>
 
-          <div className="mt-4 grid grid-cols-1 gap-2">
+          <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
             {distinctRoleIds.map((roleId) => {
               const role = getRoleById(roleId);
               if (!role) return null;
@@ -131,12 +125,12 @@ export function SecretRoleInputView() {
                     setChosenRoleId(role.id);
                     setStep('CONFIRM');
                   }}
-                  className="flex items-center gap-3 rounded-xl border border-[#C9A66B]/25 bg-[#151821] px-3.5 py-3 text-left hover:border-[#C9A66B] active:scale-[0.99] transition cursor-pointer"
+                  className="flex min-h-14 items-center gap-3 rounded-xl border border-[#EDE8DF]/10 bg-[#212124] px-3.5 py-3 text-left transition-colors duration-150 hover:border-[#C9A66B]/60 hover:bg-[#28282C] active:scale-[0.98] cursor-pointer"
                 >
                   <RoleGlyph roleId={role.id} neutral size="sm" />
                   <div className="min-w-0">
-                    <p className="text-sm font-semibold text-[#EDE6D8]">{role.name}</p>
-                    <p className="truncate text-xs text-[#9EA5B3]">{role.englishName}</p>
+                    <p className="text-sm font-medium text-[#EDE8DF]">{role.name}</p>
+                    <p className="truncate text-xs text-[#A6A198]">{role.englishName}</p>
                   </div>
                 </button>
               );
@@ -150,25 +144,23 @@ export function SecretRoleInputView() {
   if (step === 'CONFIRM' && chosenRole) {
     return (
       <PrivacyCurtain>
-        <SurfaceCard neutral className="text-center py-6 px-5">
+        <SurfaceCard neutral className="px-5 py-6 text-center">
           <div className="mx-auto mb-3 flex justify-center">
             <RoleGlyph roleId={chosenRole.id} neutral size="lg" />
           </div>
-          <p className="text-xs font-semibold uppercase tracking-widest text-[#C9A66B]">
-            {currentPlayer.name} • Bước 3/4
+          <p className="text-xs font-medium text-[#C9A66B]">
+            {currentPlayer.name} — Xác nhận
           </p>
-          <h2 className="mt-2 font-display text-2xl font-bold text-[#EDE6D8]">
+          <h2 className="mt-2 font-display text-2xl font-medium text-[#EDE8DF]">
             {chosenRole.name}
           </h2>
-          <p className="mt-2 text-xs leading-relaxed text-[#9EA5B3]">
+          <p className="mt-2 text-xs leading-relaxed text-[#A6A198]">
             {chosenRole.description}
           </p>
-          <p className="mt-4 text-sm font-medium text-[#EDE6D8]">
-            Xác nhận đây chính xác là lá bài vật lý của bạn?
-          </p>
-          <div className="mt-5 grid grid-cols-2 gap-2.5">
+          <div className="mt-6 grid grid-cols-2 gap-3">
             <Button
               variant="secondary"
+              size="lg"
               disabled={verifying}
               onClick={() => {
                 setChosenRoleId(null);
@@ -179,11 +171,12 @@ export function SecretRoleInputView() {
             </Button>
             <Button
               variant="primary"
+              size="lg"
               disabled={verifying}
               onClick={() => void handleConfirmChoice()}
             >
-              <Check className="h-4 w-4" />
-              {verifying ? 'Đang lưu...' : 'Xác nhận'}
+              <Check className="h-4 w-4" strokeWidth={1.5} />
+              {verifying ? 'Đang lưu...' : 'Xác nhận và che'}
             </Button>
           </div>
         </SurfaceCard>
@@ -191,29 +184,5 @@ export function SecretRoleInputView() {
     );
   }
 
-  const nextPlayer = players[idx];
-  return (
-    <SurfaceCard neutral className="text-center py-8 px-5">
-      <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-[#C9A66B]/30 bg-[#141720]">
-        <Lock className="h-6 w-6 text-[#C9A66B]" />
-      </div>
-      <p className="text-xs font-semibold uppercase tracking-widest text-[#C9A66B]">
-        Bước 4/4 • Đã lưu bí mật
-      </p>
-      <h2 className="mt-2 font-display text-xl font-bold text-[#EDE6D8]">
-        Chuyển máy cho {nextPlayer?.name ?? 'người tiếp theo'}
-      </h2>
-      <p className="mt-2 text-xs text-[#9EA5B3]">
-        Vai trò vừa nhập đã được khóa. Không thể quay lại màn hình trước đó.
-      </p>
-      <Button
-        size="lg"
-        fullWidth
-        className="mt-6"
-        onClick={() => setStep('HANDOFF')}
-      >
-        Tiếp tục
-      </Button>
-    </SurfaceCard>
-  );
+  return null;
 }

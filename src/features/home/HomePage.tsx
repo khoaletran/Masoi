@@ -1,16 +1,15 @@
 import {
+  ArrowRight,
   BarChart3,
   BookOpen,
   Moon,
   Play,
   RotateCcw,
   Settings,
-  ShieldCheck,
-  Sparkles,
 } from 'lucide-react';
 import { useNavigate } from 'react-router';
 import { useAppStore } from '@/application/stores/useAppStore';
-import { Badge, Button, PageShell, SurfaceCard } from '@/components/ui';
+import { Button, PageShell, SurfaceCard } from '@/components/ui';
 
 function getPublicPhaseLabel(phase: string, night: number, day: number): string {
   switch (phase) {
@@ -35,62 +34,57 @@ export function HomePage() {
   const abandonActiveMatch = useAppStore((s) => s.abandonActiveMatch);
 
   return (
-    <PageShell atmosphere="night" hideBack>
-      <div className="flex flex-1 flex-col justify-between gap-5 pt-2">
+    <PageShell atmosphere="night" width="default" hideBack>
+      <div className="my-auto flex flex-col gap-6 py-4">
         {/* Hero crest & identity */}
         <section className="text-center">
-          <div className="mx-auto mb-3 flex h-16 w-16 items-center justify-center rounded-2xl border border-[#C9A66B]/40 bg-[#202531] shadow-xl">
+          <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl border border-[#EDE8DF]/12 bg-[#18181A]">
             <img
               src="/icons/wolfhost-mark.svg"
               alt="WolfHost"
-              className="h-12 w-12"
+              className="h-11 w-11"
             />
           </div>
-          <h1 className="font-display text-3xl font-bold tracking-tight text-[#EDE6D8]">
+          <h1 className="font-display text-4xl font-medium text-[#EDE8DF]">
             WolfHost
           </h1>
-          <p className="mt-1.5 text-sm text-[#C9A66B]">
-            Quản Trò Ma Sói Tự Động Thông Minh
+          <p className="mt-2 text-base font-medium text-[#C9A66B]">
+            6 người, 1 điện thoại, không cần quản trò
           </p>
-          <p className="mx-auto mt-2 max-w-xs text-xs leading-relaxed text-[#9EA5B3]">
-            Chơi bài vật lý Ultimate Werewolf 92 lá bằng một chiếc điện thoại duy nhất. Không ai phải ngồi ngoài làm quản trò.
+          <p className="mx-auto mt-2 max-w-md text-xs leading-relaxed text-[#A6A198]">
+            Dùng cho bộ bài vật lý 92 lá (gồm 64 vai trò khác nhau). Chơi offline, hỗ trợ 5–15 người.
           </p>
-          <div className="mt-3 flex flex-wrap justify-center gap-2">
-            <Badge tone="gold">5–15 người (Tối ưu 6 người)</Badge>
-            <Badge tone="neutral">Blind Turn Anti-Leak</Badge>
-            <Badge tone="neutral">Offline PWA</Badge>
-          </div>
         </section>
 
         {/* Active match resume card if present in IndexedDB */}
         {activeGame && activeGame.phase !== 'GAME_OVER' ? (
-          <SurfaceCard neutral className="border-[#C9A66B]/40">
+          <SurfaceCard neutral className="border-[#C9A66B]/30">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wider text-[#C9A66B]">
-                  Trận đấu chưa hoàn thành
+                <p className="text-xs font-medium text-[#C9A66B]">
+                  Trận đấu đang diễn ra
                 </p>
-                <p className="mt-1 font-display text-base font-bold text-[#EDE6D8]">
-                  {activeGame.players.length} người chơi •{' '}
+                <p className="mt-1 font-display text-lg font-medium text-[#EDE8DF]">
+                  <span className="tabular-nums">{activeGame.players.length}</span> người chơi ·{' '}
                   {getPublicPhaseLabel(
                     activeGame.phase,
                     activeGame.nightNumber,
                     activeGame.dayNumber,
                   )}
                 </p>
-                <p className="mt-0.5 text-xs text-[#9EA5B3]">
-                  Sẽ khôi phục qua màn hình che trung lập để bảo vệ vai trò.
+                <p className="mt-1 text-xs text-[#A6A198]">
+                  Khôi phục qua màn hình che trung lập để bảo vệ vai trò.
                 </p>
               </div>
-              <Moon className="h-5 w-5 shrink-0 text-[#C9A66B]" />
+              <Moon className="h-4 w-4 shrink-0 text-[#C9A66B]" strokeWidth={1.5} />
             </div>
-            <div className="mt-3 flex gap-2">
+            <div className="mt-4 flex gap-2">
               <Button
                 fullWidth
                 variant="primary"
                 onClick={() => navigate('/play')}
               >
-                <Play className="h-4 w-4" />
+                <Play className="h-4 w-4" strokeWidth={1.5} />
                 Tiếp tục trận
               </Button>
               <Button
@@ -98,7 +92,7 @@ export function HomePage() {
                 aria-label="Hủy trận đang chơi"
                 onClick={() => void abandonActiveMatch()}
               >
-                <RotateCcw className="h-4 w-4" />
+                <RotateCcw className="h-4 w-4" strokeWidth={1.5} />
               </Button>
             </div>
           </SurfaceCard>
@@ -106,60 +100,43 @@ export function HomePage() {
 
         {/* Primary CTA */}
         <SurfaceCard>
-          <div className="space-y-3">
-            <Button
-              size="lg"
-              fullWidth
-              onClick={() => navigate('/setup')}
-            >
-              <Sparkles className="h-5 w-5" />
-              Tạo trận đấu mới
-            </Button>
-
-            <div className="grid grid-cols-3 gap-2 pt-1 text-center text-xs text-[#9EA5B3]">
-              <div className="rounded-xl bg-[#161922] p-2.5 border border-[#C9A66B]/10">
-                <ShieldCheck className="mx-auto mb-1 h-4 w-4 text-[#C9A66B]" />
-                <span>Che vai trò</span>
-              </div>
-              <div className="rounded-xl bg-[#161922] p-2.5 border border-[#C9A66B]/10">
-                <Moon className="mx-auto mb-1 h-4 w-4 text-[#C9A66B]" />
-                <span>64 lá Ultimate</span>
-              </div>
-              <div className="rounded-xl bg-[#161922] p-2.5 border border-[#C9A66B]/10">
-                <Play className="mx-auto mb-1 h-4 w-4 text-[#C9A66B]" />
-                <span>Giọng đọc Việt</span>
-              </div>
-            </div>
-          </div>
+          <Button
+            size="lg"
+            fullWidth
+            onClick={() => navigate('/setup')}
+          >
+            <span>Tạo ván</span>
+            <ArrowRight className="h-4 w-4" strokeWidth={1.5} />
+          </Button>
         </SurfaceCard>
 
         {/* Secondary navigation */}
-        <nav aria-label="Menu phụ" className="grid grid-cols-3 gap-2.5">
+        <nav aria-label="Menu phụ" className="grid grid-cols-3 gap-3">
           <Button
             variant="secondary"
             size="md"
-            className="flex-col py-3 h-auto gap-1"
+            className="h-auto flex-col gap-1.5 py-3"
             onClick={() => navigate('/roles')}
           >
-            <BookOpen className="h-4 w-4 text-[#C9A66B]" />
+            <BookOpen className="h-4 w-4 text-[#A6A198]" strokeWidth={1.5} />
             <span className="text-xs">Kho nhân vật</span>
           </Button>
           <Button
             variant="secondary"
             size="md"
-            className="flex-col py-3 h-auto gap-1"
+            className="h-auto flex-col gap-1.5 py-3"
             onClick={() => navigate('/stats')}
           >
-            <BarChart3 className="h-4 w-4 text-[#C9A66B]" />
+            <BarChart3 className="h-4 w-4 text-[#A6A198]" strokeWidth={1.5} />
             <span className="text-xs">Thống kê</span>
           </Button>
           <Button
             variant="secondary"
             size="md"
-            className="flex-col py-3 h-auto gap-1"
+            className="h-auto flex-col gap-1.5 py-3"
             onClick={() => navigate('/settings')}
           >
-            <Settings className="h-4 w-4 text-[#C9A66B]" />
+            <Settings className="h-4 w-4 text-[#A6A198]" strokeWidth={1.5} />
             <span className="text-xs">Cài đặt</span>
           </Button>
         </nav>

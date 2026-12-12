@@ -4,6 +4,7 @@ import {
   type BlindTurnSubStep,
   type GameMachineEvent,
 } from '@/application/state-machine/gameMachine';
+import { pickRandomStoryScenario } from '@/data/narration/stories';
 import { DEFAULT_CARD_INVENTORY } from '@/data/roles';
 import { createInitialGameState, type SubmitBlindActionInput } from '@/domain/game';
 import type {
@@ -24,7 +25,7 @@ import { speechEngine } from '@/infrastructure/speech/speechEngine';
 export function buildDefaultPlayers(count: number): PlayerSetupEntry[] {
   return Array.from({ length: count }, (_, idx) => ({
     id: `p_${idx + 1}`,
-    name: `Người chơi ${idx + 1}`,
+    name: `Ghế ${idx + 1}`,
     seatIndex: idx,
   }));
 }
@@ -181,8 +182,31 @@ export const useAppStore = create<AppStoreState>((set, get) => ({
     const next = { ...get().settings, ...partial };
     audioEngine.configure(next.enableAudio, next.audioVolume);
     await gameRepository.saveSettings(next);
+    const active = get().activeGame;
+    if (next.enableAudio && active && active.phase !== 'GAME_OVER' && !active.requiresRecoveryCurtain) {
+      if (active.phase === 'NIGHT_INTRO' || active.phase === 'NIGHT_BLIND_TURN') {
+        audioEngine.startAmbience('night');
+      } else if (
+        active.phase === 'DAWN_REVEAL' ||
+        active.phase === 'DEATH_REACTION' ||
+        active.phase === 'DAY_DISCUSSION' ||
+        active.phase === 'DAY_VOTING'
+      ) {
+        audioEngine.startAmbience('day');
+      }
+    }
     set((state) => ({
       settings: next,
+      activeGame: state.activeGame
+        ? {
+            ...state.activeGame,
+            config: {
+              ...state.activeGame.config,
+              enableAudio: next.enableAudio,
+              enableTTS: next.enableTTS,
+            },
+          }
+        : null,
       setupDraft: {
         ...state.setupDraft,
         narrationStyle: next.narrationStyle,
@@ -216,7 +240,7 @@ export const useAppStore = create<AppStoreState>((set, get) => ({
   },
 
   startMatchFromSetup: async () => {
-    const { setupDraft, selectedDeck } = get();
+    const { setupDraft, selectedDeck, settings } = get();
     if (!selectedDeck) {
       throw new Error('Vui lòng chọn tổ hợp nhân vật trước khi bắt đầu.');
     }
@@ -224,16 +248,21 @@ export const useAppStore = create<AppStoreState>((set, get) => ({
     if (activeActor) {
       activeActor.stop();
     }
+    const pickedStory = pickRandomStoryScenario(settings.lastStoryId ?? null);
+    const nextSettings = { ...settings, lastStoryId: pickedStory.id };
+    await gameRepository.saveSettings(nextSettings);
+
     const sessionId = `game_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
     const initial = createInitialGameState(
       sessionId,
-      { ...setupDraft, seed: Date.now() >>> 0 },
+      { ...setupDraft, storyId: pickedStory.id, seed: Date.now() >>> 0 },
       selectedDeck,
     );
     activeActor = createGameActor(initial);
     const snap = activeActor.getSnapshot();
     await gameRepository.saveSnapshot(snap.context.game);
     set({
+      settings: nextSettings,
       activeGame: snap.context.game,
       machineStateName: String(snap.value),
       blindUiStep: snap.context.blindSubStep,
@@ -281,6 +310,10 @@ export const useAppStore = create<AppStoreState>((set, get) => ({
   finalizeRoleRegistration: async () => {
     const next = dispatchMachine({ type: 'VERIFY_REGISTRATION' });
     await gameRepository.saveSnapshot(next.game);
+    if (next.game.phase === 'NIGHT_INTRO' && next.game.config.enableAudio) {
+      audioEngine.playCue('night_fall');
+      audioEngine.startAmbience('night');
+    }
     set({
       activeGame: next.game,
       machineStateName: next.machineStateName,
@@ -291,7 +324,9 @@ export const useAppStore = create<AppStoreState>((set, get) => ({
   beginNight: async () => {
     const next = dispatchMachine({ type: 'START_NIGHT' });
     await gameRepository.saveSnapshot(next.game);
-    audioEngine.startNightAmbience();
+    if (next.game.config.enableAudio) {
+      audioEngine.startAmbience('night');
+    }
     set({
       activeGame: next.game,
       machineStateName: next.machineStateName,
@@ -317,8 +352,12 @@ export const useAppStore = create<AppStoreState>((set, get) => ({
   completeBlindTurn: async () => {
     const next = dispatchMachine({ type: 'FINISH_BLIND_TURN' });
     if (next.game.phase === 'DAWN_REVEAL') {
-      audioEngine.stopAmbient();
       audioEngine.playCue('dawn_bell');
+      if (next.game.config.enableAudio) {
+        audioEngine.startAmbience('day');
+      } else {
+        audioEngine.stopAmbient();
+      }
     }
     await gameRepository.saveSnapshot(next.game);
     set({
@@ -331,6 +370,7 @@ export const useAppStore = create<AppStoreState>((set, get) => ({
   proceedFromDawn: async () => {
     const next = dispatchMachine({ type: 'CONTINUE_FROM_DAWN' });
     if (next.game.phase === 'GAME_OVER') {
+      audioEngine.stopAmbient();
       audioEngine.playCue('victory');
     }
     await gameRepository.saveSnapshot(next.game);
@@ -349,6 +389,7 @@ export const useAppStore = create<AppStoreState>((set, get) => ({
   submitDeathReactionAction: async (playerId, targetId) => {
     const next = dispatchMachine({ type: 'SUBMIT_REACTION', playerId, targetId });
     if (next.game.phase === 'GAME_OVER') {
+      audioEngine.stopAmbient();
       audioEngine.playCue('victory');
     }
     await gameRepository.saveSnapshot(next.game);
@@ -371,9 +412,13 @@ export const useAppStore = create<AppStoreState>((set, get) => ({
   resolveQuickVote: async (targetId) => {
     const next = dispatchMachine({ type: 'RESOLVE_QUICK_LYNCH', targetId });
     if (next.game.phase === 'GAME_OVER') {
+      audioEngine.stopAmbient();
       audioEngine.playCue('victory');
     } else if (next.game.phase === 'NIGHT_INTRO') {
       audioEngine.playCue('night_fall');
+      if (next.game.config.enableAudio) {
+        audioEngine.startAmbience('night');
+      }
     }
     await gameRepository.saveSnapshot(next.game);
     set({
@@ -386,9 +431,13 @@ export const useAppStore = create<AppStoreState>((set, get) => ({
   resolveAccurateVote: async (ballots) => {
     const next = dispatchMachine({ type: 'RESOLVE_ACCURATE_VOTES', ballots });
     if (next.game.phase === 'GAME_OVER') {
+      audioEngine.stopAmbient();
       audioEngine.playCue('victory');
     } else if (next.game.phase === 'NIGHT_INTRO') {
       audioEngine.playCue('night_fall');
+      if (next.game.config.enableAudio) {
+        audioEngine.startAmbience('night');
+      }
     }
     await gameRepository.saveSnapshot(next.game);
     set({

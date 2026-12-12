@@ -44,192 +44,222 @@ export function SettingsPage() {
   };
 
   return (
-    <PageShell title="Cài đặt & Kho bài" subtitle="Tùy chỉnh giọng đọc và bộ bài 92 lá" backTo="/">
-      <div className="space-y-4">
-        <SurfaceCard className="space-y-3">
-          <h2 className="font-display text-base font-bold text-[#EDE6D8]">
-            Quản trò & Âm thanh
-          </h2>
+    <PageShell
+      title="Cài đặt & Kho bài"
+      subtitle="Tùy chỉnh giọng đọc và bộ bài 92 lá"
+      width="wide"
+      backTo="/"
+    >
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-start">
+        <div className="space-y-4 lg:col-span-5">
+          <SurfaceCard className="space-y-4">
+            <h2 className="font-display text-base font-medium text-[#EDE8DF]">
+              Quản trò và âm thanh
+            </h2>
 
-          <label className="flex items-center justify-between text-sm cursor-pointer">
-            <span>Âm thanh nền & chuông chuyển pha</span>
-            <input
-              type="checkbox"
-              checked={settings.enableAudio}
-              onChange={(e) => void updateSettings({ enableAudio: e.target.checked })}
-              className="h-4 w-4 accent-[#C9A66B]"
-            />
-          </label>
+            <label className="flex items-center justify-between text-sm text-[#EDE8DF] cursor-pointer">
+              <span>Âm thanh nền và chuông chuyển pha</span>
+              <input
+                type="checkbox"
+                checked={settings.enableAudio}
+                onChange={(e) => void updateSettings({ enableAudio: e.target.checked })}
+                className="h-4 w-4 accent-[#C9A66B]"
+              />
+            </label>
 
-          <div>
-            <div className="flex justify-between text-xs text-[#9EA5B3] mb-1">
-              <span>Âm lượng</span>
-              <span>{Math.round(settings.audioVolume * 100)}%</span>
-            </div>
-            <input
-              type="range"
-              min={0}
-              max={1}
-              step={0.05}
-              value={settings.audioVolume}
-              onChange={(e) => void updateSettings({ audioVolume: Number(e.target.value) })}
-              className="w-full accent-[#C9A66B]"
-            />
-          </div>
-
-          <label className="flex items-center justify-between text-sm cursor-pointer">
-            <span>Giọng đọc tiếng Việt (Web Speech API)</span>
-            <input
-              type="checkbox"
-              checked={settings.enableTTS}
-              onChange={(e) => void updateSettings({ enableTTS: e.target.checked })}
-              className="h-4 w-4 accent-[#C9A66B]"
-            />
-          </label>
-
-          <div>
-            <label className="block text-xs text-[#9EA5B3] mb-1">Phong cách dẫn truyện</label>
-            <select
-              value={settings.narrationStyle}
-              onChange={(e) =>
-                void updateSettings({ narrationStyle: e.target.value as NarrationStyle })
-              }
-              className="w-full rounded-xl border border-[#C9A66B]/20 bg-[#141720] px-3 py-2 text-xs text-[#EDE6D8]"
-            >
-              <option value="horror">Kinh dị</option>
-              <option value="vietnamese_village">Làng quê Việt</option>
-              <option value="fairytale">Cổ tích</option>
-              <option value="humorous">Hài hước</option>
-              <option value="concise">Ngắn gọn</option>
-            </select>
-          </div>
-
-          {voices.length > 0 ? (
             <div>
-              <label className="block text-xs text-[#9EA5B3] mb-1">Giọng hệ thống</label>
+              <div className="mb-1.5 flex justify-between text-xs text-[#A6A198]">
+                <span>Âm lượng</span>
+                <span className="font-mono-num text-[#EDE8DF]">
+                  {Math.round(settings.audioVolume * 100)}%
+                </span>
+              </div>
+              <input
+                type="range"
+                min={0}
+                max={1}
+                step={0.05}
+                value={settings.audioVolume}
+                onChange={(e) => void updateSettings({ audioVolume: Number(e.target.value) })}
+                className="w-full accent-[#C9A66B]"
+              />
+            </div>
+
+            <label className="flex items-center justify-between text-sm text-[#EDE8DF] cursor-pointer">
+              <span>Giọng đọc tiếng Việt (Web Speech)</span>
+              <input
+                type="checkbox"
+                checked={settings.enableTTS}
+                onChange={(e) => void updateSettings({ enableTTS: e.target.checked })}
+                className="h-4 w-4 accent-[#C9A66B]"
+              />
+            </label>
+
+            <div>
+              <label className="mb-1.5 block text-xs text-[#A6A198]">
+                Phong cách dẫn truyện
+              </label>
               <select
-                value={settings.ttsVoiceURI ?? ''}
+                value={settings.narrationStyle}
                 onChange={(e) =>
-                  void updateSettings({ ttsVoiceURI: e.target.value || null })
+                  void updateSettings({ narrationStyle: e.target.value as NarrationStyle })
                 }
-                className="w-full rounded-xl border border-[#C9A66B]/20 bg-[#141720] px-3 py-2 text-xs text-[#EDE6D8]"
+                className="h-10 w-full rounded-lg border border-[#EDE8DF]/10 bg-[#141416] px-3 text-xs text-[#EDE8DF] focus:border-[#C9A66B] focus:outline-none"
               >
-                <option value="">Tự động chọn giọng tiếng Việt</option>
-                {voices.map((v) => (
-                  <option key={v.voiceURI} value={v.voiceURI}>
-                    {v.name} ({v.lang})
-                  </option>
-                ))}
+                <option value="horror">Kinh dị</option>
+                <option value="detective">Trinh thám</option>
+                <option value="vietnamese_village">Làng quê Việt</option>
+                <option value="fairytale">Cổ tích</option>
+                <option value="humorous">Hài hước</option>
+                <option value="concise">Ngắn gọn</option>
               </select>
             </div>
-          ) : (
-            <p className="text-xs text-[#9EA5B3]">
-              Thiết bị chưa cung cấp giọng nói hệ thống; phụ đề tiếng Việt vẫn luôn hiển thị đầy đủ khi chơi offline.
-            </p>
-          )}
+
+            {voices.length > 0 ? (
+              <div>
+                <label className="mb-1.5 block text-xs text-[#A6A198]">Giọng hệ thống</label>
+                <select
+                  value={settings.ttsVoiceURI ?? ''}
+                  onChange={(e) =>
+                    void updateSettings({ ttsVoiceURI: e.target.value || null })
+                  }
+                  className="h-10 w-full rounded-lg border border-[#EDE8DF]/10 bg-[#141416] px-3 text-xs text-[#EDE8DF] focus:border-[#C9A66B] focus:outline-none"
+                >
+                  <option value="">Tự động chọn giọng tiếng Việt</option>
+                  {voices.map((v) => (
+                    <option key={v.voiceURI} value={v.voiceURI}>
+                      {v.name} ({v.lang})
+                    </option>
+                  ))}
+                </select>
+              </div>
+            ) : (
+              <p className="text-xs leading-relaxed text-[#7D7972]">
+                Thiết bị chưa cung cấp giọng nói hệ thống; phụ đề tiếng Việt vẫn hiển thị đầy đủ khi chơi offline.
+              </p>
+            )}
+
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() =>
+                narrate(
+                  'Đêm thứ nhất buông xuống ngôi làng. Mọi người hãy nhắm mắt và giữ bí mật vai trò.',
+                )
+              }
+            >
+              <Volume2 className="h-4 w-4" strokeWidth={1.5} />
+              Nghe thử giọng quản trò
+            </Button>
+          </SurfaceCard>
+
+          <SurfaceCard className="space-y-4">
+            <h2 className="font-display text-base font-medium text-[#EDE8DF]">
+              Bảo mật và trải nghiệm
+            </h2>
+
+            <label className="flex items-start justify-between gap-3 text-sm text-[#EDE8DF] cursor-pointer">
+              <div>
+                <p>Khóa đồng hồ lượt ẩn danh (Blind Turn)</p>
+                <p className="mt-0.5 text-xs text-[#A6A198]">
+                  Giữ màn hình đến hết giờ để tránh lộ vai trò qua tốc độ bấm.
+                </p>
+              </div>
+              <input
+                type="checkbox"
+                checked={settings.strictBlindTimer}
+                onChange={(e) => void updateSettings({ strictBlindTimer: e.target.checked })}
+                className="mt-1 h-4 w-4 shrink-0 accent-[#C9A66B]"
+              />
+            </label>
+
+            <label className="flex items-start justify-between gap-3 text-sm text-[#EDE8DF] cursor-pointer">
+              <div>
+                <p>Giảm hiệu ứng chuyển động</p>
+                <p className="mt-0.5 text-xs text-[#A6A198]">
+                  Hữu ích cho máy cấu hình nhẹ hoặc tiết kiệm pin.
+                </p>
+              </div>
+              <input
+                type="checkbox"
+                checked={settings.reducedMotion}
+                onChange={(e) => void updateSettings({ reducedMotion: e.target.checked })}
+                className="mt-1 h-4 w-4 shrink-0 accent-[#C9A66B]"
+              />
+            </label>
+          </SurfaceCard>
 
           <Button
-            variant="secondary"
-            size="sm"
-            onClick={() =>
-              narrate(
-                'Đêm thứ nhất buông xuống ngôi làng. Mọi người hãy nhắm mắt và giữ bí mật vai trò.',
-              )
-            }
+            variant="danger"
+            fullWidth
+            onClick={() => setConfirmResetDb(true)}
           >
-            <Volume2 className="h-4 w-4" />
-            Nghe thử giọng quản trò
+            <Trash2 className="h-4 w-4" strokeWidth={1.5} />
+            Xóa toàn bộ lịch sử và dữ liệu cục bộ
           </Button>
-        </SurfaceCard>
-
-        <SurfaceCard className="space-y-3">
-          <h2 className="font-display text-base font-bold text-[#EDE6D8]">
-            Bảo mật & Trải nghiệm
-          </h2>
-
-          <label className="flex items-start justify-between gap-3 text-sm cursor-pointer">
-            <div>
-              <p>Khóa đồng hồ lượt ẩn danh (Blind Turn)</p>
-              <p className="text-xs text-[#9EA5B3]">
-                Giữ màn hình đến hết giờ để tránh lộ vai trò qua tốc độ bấm.
-              </p>
-            </div>
-            <input
-              type="checkbox"
-              checked={settings.strictBlindTimer}
-              onChange={(e) => void updateSettings({ strictBlindTimer: e.target.checked })}
-              className="mt-1 h-4 w-4 accent-[#C9A66B]"
-            />
-          </label>
-
-          <label className="flex items-start justify-between gap-3 text-sm cursor-pointer">
-            <div>
-              <p>Giảm hiệu ứng chuyển động</p>
-              <p className="text-xs text-[#9EA5B3]">Hữu ích cho máy cấu hình nhẹ hoặc tiết kiệm pin.</p>
-            </div>
-            <input
-              type="checkbox"
-              checked={settings.reducedMotion}
-              onChange={(e) => void updateSettings({ reducedMotion: e.target.checked })}
-              className="mt-1 h-4 w-4 accent-[#C9A66B]"
-            />
-          </label>
-        </SurfaceCard>
+        </div>
 
         {/* Physical Card Inventory Editor */}
-        <SurfaceCard className="space-y-3">
-          <div className="flex items-center justify-between">
+        <SurfaceCard className="space-y-3 lg:col-span-7">
+          <div className="flex items-start justify-between gap-3">
             <div>
-              <h2 className="font-display text-base font-bold text-[#EDE6D8]">
+              <h2 className="font-display text-base font-medium text-[#EDE8DF]">
                 Kho bài vật lý sở hữu
               </h2>
-              <p className="text-xs text-[#9EA5B3]">
-                Cần đối chiếu số lượng lá bài với bộ bài vật lý thực tế của bạn.
+              <p className="mt-0.5 text-xs text-[#A6A198]">
+                Đối chiếu số lượng lá bài với bộ bài vật lý thực tế của bạn.
               </p>
             </div>
             <Badge tone="gold">{totalInventoryCards} lá</Badge>
           </div>
 
-          <div className="flex gap-2">
+          <div className="flex items-center gap-2">
             <input
               type="text"
               value={invSearch}
               onChange={(e) => setInvSearch(e.target.value)}
-              placeholder="Tìm tên lá bài..."
-              className="flex-1 rounded-xl border border-[#C9A66B]/20 bg-[#141720] px-3 py-2 text-xs text-[#EDE6D8]"
+              placeholder="Tìm tên lá bài"
+              className="h-9 flex-1 rounded-lg border border-[#EDE8DF]/10 bg-[#141416] px-3 text-xs text-[#EDE8DF] placeholder:text-[#7D7972] focus:border-[#C9A66B] focus:outline-none"
             />
-            <Button variant="secondary" size="sm" onClick={() => void resetInventory()}>
-              <RotateCcw className="h-3.5 w-3.5" />
+            <Button
+              variant="secondary"
+              size="sm"
+              className="shrink-0"
+              onClick={() => void resetInventory()}
+            >
+              <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.5} />
               Mặc định 92
             </Button>
           </div>
 
-          <div className="max-h-72 space-y-1.5 overflow-y-auto pr-1">
+          <div className="grid grid-cols-1 gap-2">
             {filteredRoles.map((role) => {
               const count = inventory[role.id] ?? 0;
               return (
                 <div
                   key={role.id}
-                  className="flex items-center justify-between rounded-xl border border-[#C9A66B]/10 bg-[#151821] px-3 py-1.5 text-xs"
+                  className="flex h-11 items-center justify-between gap-2 rounded-lg border border-[#EDE8DF]/8 bg-[#212124] px-3 text-xs"
                 >
-                  <span className="truncate font-medium text-[#EDE6D8]">{role.name}</span>
-                  <div className="flex items-center gap-1.5 shrink-0">
+                  <span className="truncate font-medium text-[#EDE8DF]">{role.name}</span>
+                  <div className="flex shrink-0 items-center gap-1.5">
                     <button
                       type="button"
                       onClick={() => adjustInventory(role.id, -1)}
                       aria-label={`Giảm kho ${role.name}`}
-                      className="rounded-lg border border-[#C9A66B]/20 bg-[#202531] p-1 text-[#EDE6D8] cursor-pointer"
+                      className="flex h-7 w-7 items-center justify-center rounded-md border border-[#EDE8DF]/10 bg-[#18181A] text-[#EDE8DF] transition-colors duration-150 hover:bg-[#2A2A2E] cursor-pointer"
                     >
-                      <Minus className="h-3 w-3" />
+                      <Minus className="h-3 w-3" strokeWidth={1.5} />
                     </button>
-                    <span className="w-6 text-center font-bold tabular-nums">{count}</span>
+                    <span className="font-mono-num w-6 text-center font-medium text-[#EDE8DF]">
+                      {count}
+                    </span>
                     <button
                       type="button"
                       onClick={() => adjustInventory(role.id, 1)}
                       aria-label={`Tăng kho ${role.name}`}
-                      className="rounded-lg border border-[#C9A66B]/20 bg-[#202531] p-1 text-[#EDE6D8] cursor-pointer"
+                      className="flex h-7 w-7 items-center justify-center rounded-md border border-[#EDE8DF]/10 bg-[#18181A] text-[#EDE8DF] transition-colors duration-150 hover:bg-[#2A2A2E] cursor-pointer"
                     >
-                      <Plus className="h-3 w-3" />
+                      <Plus className="h-3 w-3" strokeWidth={1.5} />
                     </button>
                   </div>
                 </div>
@@ -237,15 +267,6 @@ export function SettingsPage() {
             })}
           </div>
         </SurfaceCard>
-
-        <Button
-          variant="danger"
-          fullWidth
-          onClick={() => setConfirmResetDb(true)}
-        >
-          <Trash2 className="h-4 w-4" />
-          Xóa toàn bộ lịch sử & dữ liệu cục bộ
-        </Button>
       </div>
 
       <Modal
@@ -253,10 +274,10 @@ export function SettingsPage() {
         title="Xóa dữ liệu cục bộ?"
         onClose={() => setConfirmResetDb(false)}
       >
-        <p className="text-sm text-[#D6D9E0]">
+        <p className="text-sm text-[#A6A198]">
           Hành động này sẽ xóa toàn bộ lịch sử trận đấu, thống kê, cài đặt và đặt lại kho bài về mặc định.
         </p>
-        <div className="mt-4 grid grid-cols-2 gap-2.5">
+        <div className="mt-4 grid grid-cols-2 gap-3">
           <Button variant="secondary" onClick={() => setConfirmResetDb(false)}>
             Hủy
           </Button>

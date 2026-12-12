@@ -1,4 +1,4 @@
-import { CheckCircle2, Layers, Shuffle } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Layers, Shuffle } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useAppStore } from '@/application/stores/useAppStore';
@@ -16,9 +16,9 @@ export function PhysicalDealPage() {
 
   if (!selectedDeck || countDeckCards(selectedDeck) !== setup.playerCount) {
     return (
-      <PageShell title="Chuẩn bị bài vật lý" backTo="/deck">
+      <PageShell title="Chuẩn bị bài vật lý" width="default" backTo="/deck">
         <SurfaceCard>
-          <p className="text-sm text-[#D6D9E0]">
+          <p className="text-sm text-[#EDE8DF]">
             Chưa có bộ bài hợp lệ được chọn. Vui lòng quay lại bước chọn tổ hợp nhân vật.
           </p>
           <Button className="mt-4" fullWidth onClick={() => navigate('/deck')}>
@@ -45,14 +45,17 @@ export function PhysicalDealPage() {
     <PageShell
       title="Chia bài vật lý"
       subtitle={`Lấy đúng ${totalCards} lá từ bộ 92 lá`}
+      width="default"
       backTo="/deck"
     >
       <div className="space-y-4">
         <SurfaceCard>
-          <div className="flex items-center justify-between mb-3">
+          <div className="mb-3 flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <Layers className="h-4 w-4 text-[#C9A66B]" />
-              <h2 className="font-display text-base font-bold">Danh sách lá bài cần rút</h2>
+              <Layers className="h-4 w-4 text-[#A6A198]" strokeWidth={1.5} />
+              <h2 className="font-display text-base font-medium text-[#EDE8DF]">
+                Danh sách lá bài cần rút
+              </h2>
             </div>
             <Badge tone="gold">{totalCards} lá</Badge>
           </div>
@@ -64,16 +67,16 @@ export function PhysicalDealPage() {
               return (
                 <div
                   key={roleId}
-                  className="flex items-center justify-between rounded-xl border border-[#C9A66B]/15 bg-[#151821] px-3 py-2.5"
+                  className="flex items-center justify-between rounded-xl border border-[#EDE8DF]/8 bg-[#212124] px-3 py-2.5"
                 >
-                  <div className="flex items-center gap-2.5">
+                  <div className="flex items-center gap-3">
                     <RoleGlyph roleId={role.id} faction={role.faction} size="sm" />
                     <div>
-                      <p className="text-sm font-semibold text-[#EDE6D8]">{role.name}</p>
-                      <p className="text-xs text-[#9EA5B3]">{role.englishName}</p>
+                      <p className="text-sm font-medium text-[#EDE8DF]">{role.name}</p>
+                      <p className="text-xs text-[#A6A198]">{role.englishName}</p>
                     </div>
                   </div>
-                  <Badge tone="neutral" className="text-sm font-bold px-3 py-1">
+                  <Badge tone="neutral" className="font-mono-num px-2.5 py-1 text-xs font-medium">
                     ×{qty}
                   </Badge>
                 </div>
@@ -83,17 +86,18 @@ export function PhysicalDealPage() {
         </SurfaceCard>
 
         <SurfaceCard>
-          <div className="space-y-2.5 text-xs leading-relaxed text-[#D6D9E0]">
+          <div className="space-y-3 text-xs leading-relaxed text-[#A6A198]">
             <div className="flex items-start gap-2.5">
-              <Shuffle className="h-4 w-4 shrink-0 text-[#C9A66B] mt-0.5" />
+              <Shuffle className="mt-0.5 h-4 w-4 shrink-0 text-[#C9A66B]" strokeWidth={1.5} />
               <p>
-                <strong>Bước 1:</strong> Rút đủ {totalCards} lá bài trên từ hộp bài vật lý, xáo kỹ và chia úp cho từng người chơi ngồi theo vòng tròn.
+                <span className="font-medium text-[#EDE8DF]">Bước 1:</span> Rút đủ{' '}
+                <span className="tabular-nums">{totalCards}</span> lá bài trên từ hộp bài vật lý, xáo kỹ và chia úp cho từng người chơi ngồi theo vòng tròn.
               </p>
             </div>
             <div className="flex items-start gap-2.5">
-              <CheckCircle2 className="h-4 w-4 shrink-0 text-[#C9A66B] mt-0.5" />
+              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#C9A66B]" strokeWidth={1.5} />
               <p>
-                <strong>Bước 2:</strong> Mỗi người tự xem bí mật lá bài trên tay mình, sau đó lần lượt cầm điện thoại để nhập vai trò vào hệ thống.
+                <span className="font-medium text-[#EDE8DF]">Bước 2:</span> Mỗi người tự xem bí mật lá bài trên tay mình, sau đó lần lượt cầm điện thoại để nhập vai trò vào hệ thống.
               </p>
             </div>
           </div>
@@ -105,7 +109,8 @@ export function PhysicalDealPage() {
           disabled={starting}
           onClick={() => void handleBeginRegistration()}
         >
-          {starting ? 'Đang khởi tạo trận...' : 'Bắt đầu nhập vai bí mật'}
+          <span>{starting ? 'Đang khởi tạo trận...' : 'Bắt đầu nhập vai bí mật'}</span>
+          <ArrowRight className="h-4 w-4" strokeWidth={1.5} />
         </Button>
       </div>
     </PageShell>

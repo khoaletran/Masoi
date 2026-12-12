@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useAppStore } from '@/application/stores/useAppStore';
+import { getStoryScenarioById, renderStoryDawnEpisode } from '@/data/narration/stories';
 import { renderNarrationLine } from '@/data/narration/templates';
 import { getRoleById } from '@/data/roles';
 import { buildDeathReactionPrompt } from '@/domain/blind-turn';
@@ -38,38 +39,52 @@ export function DawnRevealView() {
   const banishedPlayers = game.players.filter(
     (p) => p.alive && p.banishedForDay === game.dayNumber,
   );
+  const activeStory = getStoryScenarioById(game.config.storyId);
+  const deadNames = deadPlayers.map((p) => p.name);
+  const key =
+    deadPlayers.length === 0
+      ? 'DAWN_PEACEFUL'
+      : deadPlayers.length === 1
+        ? 'DAWN_SINGLE_DEATH'
+        : 'DAWN_MULTI_DEATH';
+  const dawnNarrative =
+    activeStory && game.config.narrationStyle !== 'concise'
+      ? renderStoryDawnEpisode(activeStory, deadNames, game.dayNumber, game.config.seed)
+      : renderNarrationLine(
+          game.config.narrationStyle,
+          key,
+          {
+            dayNumber: game.dayNumber,
+            deadNames,
+          },
+          game.dayNumber,
+        );
 
   useEffect(() => {
-    const key =
-      deadPlayers.length === 0
-        ? 'DAWN_PEACEFUL'
-        : deadPlayers.length === 1
-          ? 'DAWN_SINGLE_DEATH'
-          : 'DAWN_MULTI_DEATH';
-    const line = renderNarrationLine(
-      game.config.narrationStyle,
-      key,
-      {
-        dayNumber: game.dayNumber,
-        deadNames: deadPlayers.map((p) => p.name),
-      },
-      game.dayNumber,
-    );
-    narrate(line);
-    // Narrate only once upon entering dawn for this day
+    narrate(dawnNarrative);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [game.dayNumber]);
 
   return (
     <div className="space-y-4">
-      <SurfaceCard className="text-center py-6">
-        <Sun className="mx-auto mb-2 h-9 w-9 text-[#C9A66B]" />
-        <p className="text-xs font-semibold uppercase tracking-widest text-[#C9A66B]">
+      <SurfaceCard className="py-6 text-center">
+        <Sun className="mx-auto mb-3 h-8 w-8 text-[#C9A66B]" strokeWidth={1.5} />
+        <p className="font-mono-num text-xs font-medium text-[#C9A66B]">
           Bình minh ngày thứ {game.dayNumber}
         </p>
-        <h2 className="mt-1 font-display text-2xl font-bold text-[#EDE6D8]">
+        <h2 className="mt-1 font-display text-2xl font-medium text-[#EDE8DF]">
           {deadPlayers.length === 0 ? 'Một đêm bình yên' : `${deadPlayers.length} người đã ra đi`}
         </h2>
+
+        <div className="mt-4 rounded-xl border border-[#C9A66B]/20 bg-[#141416]/80 px-4 py-3 text-left">
+          {activeStory ? (
+            <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs font-medium text-[#C9A66B]">{activeStory.title}</span>
+              <Badge tone="gold">{activeStory.genreLabel}</Badge>
+            </div>
+          ) : null}
+          <p className="text-xs italic leading-relaxed text-[#EDE8DF]/90">{dawnNarrative}</p>
+        </div>
 
         {deadPlayers.length > 0 ? (
           <div className="mt-4 space-y-2 text-left">
@@ -80,11 +95,11 @@ export function DawnRevealView() {
               return (
                 <div
                   key={p.id}
-                  className="flex items-center justify-between rounded-xl border border-[#A63D46]/40 bg-[#A63D46]/15 px-3.5 py-2.5"
+                  className="flex items-center justify-between rounded-xl border border-[#B54952]/35 bg-[#B54952]/12 px-3.5 py-2.5"
                 >
                   <div className="flex items-center gap-2.5">
-                    <Skull className="h-4 w-4 text-[#e8939a]" />
-                    <span className="font-semibold text-[#EDE6D8]">{p.name}</span>
+                    <Skull className="h-4 w-4 text-[#E59AA0]" strokeWidth={1.5} />
+                    <span className="font-medium text-[#EDE8DF]">{p.name}</span>
                   </div>
                   <Badge tone="wolf">{role ? role.name : 'Vai trò bí mật'}</Badge>
                 </div>
@@ -92,26 +107,26 @@ export function DawnRevealView() {
             })}
           </div>
         ) : (
-          <p className="mt-2 text-sm text-[#9EA5B3]">
+          <p className="mt-2 text-sm text-[#A6A198]">
             Không có nạn nhân nào thiệt mạng trong đêm qua.
           </p>
         )}
 
         {silencedPlayers.length > 0 || banishedPlayers.length > 0 ? (
-          <div className="mt-4 space-y-2 border-t border-[#C9A66B]/15 pt-3 text-left text-xs">
+          <div className="mt-4 space-y-2 border-t border-[#EDE8DF]/8 pt-3 text-left text-xs">
             {silencedPlayers.map((p) => (
-              <div key={p.id} className="flex items-center gap-2 text-[#e4c48a]">
-                <VolumeX className="h-4 w-4 shrink-0" />
+              <div key={p.id} className="flex items-center gap-2 text-[#D8B982]">
+                <VolumeX className="h-4 w-4 shrink-0" strokeWidth={1.5} />
                 <span>
-                  <strong>{p.name}</strong> bị phù phép im lặng hôm nay (chỉ được bỏ phiếu).
+                  <span className="font-medium">{p.name}</span> bị phù phép im lặng hôm nay (chỉ được bỏ phiếu).
                 </span>
               </div>
             ))}
             {banishedPlayers.map((p) => (
-              <div key={p.id} className="flex items-center gap-2 text-[#e4c48a]">
-                <Gavel className="h-4 w-4 shrink-0" />
+              <div key={p.id} className="flex items-center gap-2 text-[#D8B982]">
+                <Gavel className="h-4 w-4 shrink-0" strokeWidth={1.5} />
                 <span>
-                  <strong>{p.name}</strong> bị trục xuất khỏi làng hôm nay (không họp & không bỏ phiếu).
+                  <span className="font-medium">{p.name}</span> bị trục xuất khỏi làng hôm nay (không họp và không bỏ phiếu).
                 </span>
               </div>
             ))}
@@ -148,15 +163,15 @@ export function DeathReactionView() {
 
   if (reactionUiStep === 'HANDOFF') {
     return (
-      <SurfaceCard neutral className="text-center py-8 px-5">
-        <Swords className="mx-auto mb-3 h-8 w-8 text-[#C9A66B]" />
-        <p className="text-xs font-semibold uppercase tracking-widest text-[#C9A66B]">
+      <SurfaceCard neutral className="px-5 py-8 text-center">
+        <Swords className="mx-auto mb-3 h-8 w-8 text-[#C9A66B]" strokeWidth={1.5} />
+        <p className="text-xs font-medium text-[#C9A66B]">
           Xác nhận rời cuộc chơi
         </p>
-        <h2 className="mt-2 font-display text-2xl font-bold text-[#EDE6D8]">
+        <h2 className="mt-2 font-display text-2xl font-medium text-[#EDE8DF]">
           {prompt.playerName}
         </h2>
-        <p className="mt-2 text-sm text-[#9EA5B3]">
+        <p className="mt-2 text-sm text-[#A6A198]">
           Vui lòng cầm máy riêng tư để hoàn tất thủ tục rời trận.
         </p>
         <Button size="lg" fullWidth className="mt-6" onClick={revealDeathReaction}>
@@ -169,11 +184,11 @@ export function DeathReactionView() {
   return (
     <PrivacyCurtain>
       <SurfaceCard neutral className="space-y-4">
-        <p className="text-xs font-semibold uppercase tracking-widest text-[#C9A66B]">
+        <p className="text-xs font-medium text-[#C9A66B]">
           {prompt.playerName}
         </p>
-        <h2 className="font-display text-xl font-bold text-[#EDE6D8]">{prompt.heading}</h2>
-        <p className="text-xs leading-relaxed text-[#D6D9E0]">{prompt.instruction}</p>
+        <h2 className="font-display text-xl font-medium text-[#EDE8DF]">{prompt.heading}</h2>
+        <p className="text-xs leading-relaxed text-[#A6A198]">{prompt.instruction}</p>
 
         <div className="grid grid-cols-2 gap-2">
           {prompt.options.map((opt) => {
@@ -183,10 +198,10 @@ export function DeathReactionView() {
                 key={opt.id}
                 type="button"
                 onClick={() => setSelectedId((prev) => (prev === opt.id ? null : opt.id))}
-                className={`min-h-[46px] rounded-xl border px-3 py-2 text-left text-xs font-semibold cursor-pointer ${
+                className={`min-h-12 rounded-xl border px-3 py-2 text-left text-xs font-medium transition-colors duration-150 cursor-pointer ${
                   active
-                    ? 'border-[#C9A66B] bg-[#C9A66B] text-[#101218]'
-                    : 'border-[#C9A66B]/20 bg-[#151821] text-[#EDE6D8]'
+                    ? 'border-[#C9A66B] bg-[#C9A66B] text-[#121213]'
+                    : 'border-[#EDE8DF]/10 bg-[#212124] text-[#EDE8DF] hover:bg-[#2A2A2E]'
                 }`}
               >
                 {opt.label}
@@ -257,17 +272,17 @@ export function DayDiscussionView() {
 
   return (
     <div className="space-y-4">
-      <SurfaceCard className="text-center">
-        <div className="flex items-center justify-center gap-2 text-xs font-semibold uppercase tracking-widest text-[#C9A66B]">
-          <MessageSquare className="h-4 w-4" />
+      <SurfaceCard className="py-6 text-center">
+        <div className="flex items-center justify-center gap-2 text-xs font-medium text-[#C9A66B]">
+          <MessageSquare className="h-4 w-4" strokeWidth={1.5} />
           <span>Thảo luận ngày thứ {game.dayNumber}</span>
         </div>
-        <div className="mt-2 font-display text-4xl font-bold tabular-nums text-[#EDE6D8]">
+        <div className="font-mono-num mt-3 text-6xl sm:text-7xl font-medium tracking-tight text-[#EDE8DF]">
           {String(mins).padStart(2, '0')}:{String(secs).padStart(2, '0')}
         </div>
         {game.troublemakerTriggeredForDay === game.dayNumber ? (
           <Badge tone="gold" className="mt-2">
-            Kẻ phá rối kích hoạt: Hôm nay có 2 lượt treo cổ!
+            Kẻ phá rối kích hoạt: Hôm nay có 2 lượt treo cổ
           </Badge>
         ) : null}
 
@@ -277,7 +292,11 @@ export function DayDiscussionView() {
             variant="secondary"
             onClick={() => setPaused((p) => !p)}
           >
-            {paused ? <Play className="h-3.5 w-3.5" /> : <Pause className="h-3.5 w-3.5" />}
+            {paused ? (
+              <Play className="h-3.5 w-3.5" strokeWidth={1.5} />
+            ) : (
+              <Pause className="h-3.5 w-3.5" strokeWidth={1.5} />
+            )}
             {paused ? 'Tiếp tục' : 'Tạm dừng'}
           </Button>
           <Button
@@ -285,27 +304,30 @@ export function DayDiscussionView() {
             variant="secondary"
             onClick={() => setSecondsLeft((s) => s + 60)}
           >
-            <Plus className="h-3.5 w-3.5" />
+            <Plus className="h-3.5 w-3.5" strokeWidth={1.5} />
             Thêm 1 phút
           </Button>
         </div>
       </SurfaceCard>
 
       <SurfaceCard>
-        <h3 className="font-display text-sm font-bold text-[#EDE6D8] mb-2.5">
+        <h3 className="mb-3 font-display text-sm font-medium text-[#EDE8DF]">
           Tình trạng ngôi làng
         </h3>
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           {game.players.map((p) => {
             const isSilenced = p.alive && p.silencedForDay === game.dayNumber;
             const isBanished = p.alive && p.banishedForDay === game.dayNumber;
             return (
               <div
                 key={p.id}
-                className="flex items-center justify-between rounded-xl border border-[#C9A66B]/15 bg-[#151821] px-3 py-2 text-sm"
+                className="flex items-center justify-between rounded-xl border border-[#EDE8DF]/8 bg-[#212124] px-3 py-2.5 text-sm"
               >
-                <span className={p.alive ? 'text-[#EDE6D8] font-medium' : 'text-[#777e8d] line-through'}>
-                  #{p.seatIndex + 1} {p.name}
+                <span className={p.alive ? 'font-medium text-[#EDE8DF]' : 'text-[#7D7972] line-through'}>
+                  <span className="font-mono-num mr-2 text-xs text-[#7D7972]">
+                    #{String(p.seatIndex + 1).padStart(2, '0')}
+                  </span>
+                  {p.name}
                 </span>
                 <div className="flex items-center gap-1.5">
                   {isSilenced ? <Badge tone="third_party">Bị câm</Badge> : null}
@@ -321,8 +343,8 @@ export function DayDiscussionView() {
       </SurfaceCard>
 
       <Button size="lg" fullWidth onClick={() => void openDayVoting()}>
-        <Gavel className="h-5 w-5" />
-        Chuyển sang biểu quyết treo cổ
+        <Gavel className="h-4 w-4" strokeWidth={1.5} />
+        Bắt đầu bỏ phiếu
       </Button>
     </div>
   );
@@ -374,8 +396,8 @@ export function DayVotingView() {
     return (
       <div className="space-y-4">
         <SurfaceCard>
-          <div className="flex items-center justify-between mb-2">
-            <h2 className="font-display text-lg font-bold text-[#EDE6D8]">
+          <div className="mb-2 flex items-center justify-between">
+            <h2 className="font-display text-lg font-medium text-[#EDE8DF]">
               Biểu quyết nhanh (Giơ tay)
             </h2>
             <Badge tone="gold">
@@ -383,12 +405,12 @@ export function DayVotingView() {
             </Badge>
           </div>
           {voting.lastLynchOutcomeMessage ? (
-            <div className="mb-3 rounded-xl border border-[#C9A66B]/30 bg-[#C9A66B]/10 p-2.5 text-xs text-[#e4c48a]">
+            <div className="mb-3 rounded-xl border border-[#C9A66B]/25 bg-[#C9A66B]/10 p-3 text-xs text-[#D8B982]">
               {voting.lastLynchOutcomeMessage}
             </div>
           ) : null}
-          <p className="mb-3 text-xs text-[#9EA5B3]">
-            Mọi người biểu quyết giơ tay ngoài đời, sau đó chọn người nhận nhiều phiếu nhất để xử lý.
+          <p className="mb-3 text-xs text-[#A6A198]">
+            Cả bàn giơ tay. Chọn người nhiều phiếu nhất.
           </p>
 
           <div className="grid grid-cols-2 gap-2">
@@ -399,10 +421,10 @@ export function DayVotingView() {
                   key={c.id}
                   type="button"
                   onClick={() => setQuickTargetId((prev) => (prev === c.id ? null : c.id))}
-                  className={`min-h-[48px] rounded-xl border px-3 py-2 text-left text-sm font-semibold cursor-pointer ${
+                  className={`min-h-12 rounded-xl border px-3 py-2 text-left text-sm font-medium transition-colors duration-150 cursor-pointer ${
                     active
-                      ? 'border-[#A63D46] bg-[#A63D46]/25 text-[#EDE6D8]'
-                      : 'border-[#C9A66B]/20 bg-[#151821] text-[#EDE6D8]'
+                      ? 'border-[#B54952] bg-[#B54952]/20 text-[#EDE8DF]'
+                      : 'border-[#EDE8DF]/10 bg-[#212124] text-[#EDE8DF] hover:bg-[#2A2A2E]'
                   }`}
                 >
                   {c.name}
@@ -419,7 +441,7 @@ export function DayVotingView() {
           disabled={!quickTargetId}
           onClick={() => void resolveQuickVote(quickTargetId)}
         >
-          <Gavel className="h-5 w-5" />
+          <Gavel className="h-4 w-4" strokeWidth={1.5} />
           Xác nhận treo cổ người đã chọn
         </Button>
 
@@ -440,7 +462,7 @@ export function DayVotingView() {
   if (!currentVoter) {
     return (
       <SurfaceCard>
-        <p className="text-center text-sm">Đang tổng hợp phiếu biểu quyết...</p>
+        <p className="text-center text-sm text-[#EDE8DF]">Đang tổng hợp phiếu biểu quyết...</p>
       </SurfaceCard>
     );
   }
@@ -462,20 +484,20 @@ export function DayVotingView() {
     return (
       <div className="space-y-4">
         {voting.lastLynchOutcomeMessage ? (
-          <SurfaceCard className="border-[#C9A66B]/40 text-xs text-[#e4c48a]">
+          <SurfaceCard className="border-[#C9A66B]/30 text-xs text-[#D8B982]">
             {voting.lastLynchOutcomeMessage}
           </SurfaceCard>
         ) : null}
 
-        <SurfaceCard neutral className="text-center py-8 px-5">
-          <p className="text-xs font-semibold uppercase tracking-widest text-[#C9A66B]">
+        <SurfaceCard neutral className="px-5 py-8 text-center">
+          <p className="font-mono-num text-xs font-medium text-[#C9A66B]">
             Bỏ phiếu chính xác ({voterIdx + 1}/{voters.length})
           </p>
-          <h2 className="mt-2 font-display text-2xl font-bold text-[#EDE6D8]">
+          <h2 className="mt-2 font-display text-2xl font-medium text-[#EDE8DF]">
             {currentVoter.name}
           </h2>
           {forceDetailed ? (
-            <p className="mt-2 text-xs text-[#9EA5B3]">
+            <p className="mt-2 text-xs text-[#A6A198]">
               Bộ bài có kỹ năng ảnh hưởng biểu quyết nên hệ thống ghi nhận kín từng phiếu.
             </p>
           ) : null}
@@ -484,7 +506,6 @@ export function DayVotingView() {
             fullWidth
             className="mt-6"
             onClick={() => {
-              // Pre-enforce Idiot / Pacifist cues cleanly for the current voter
               if (currentVoter.currentRoleId === 'idiot' && candidates[0]) {
                 const firstOther = candidates.find((c) => c.id !== currentVoter.id) ?? candidates[0];
                 setSelectedVote(firstOther.id);
@@ -508,18 +529,18 @@ export function DayVotingView() {
     <PrivacyCurtain label="Phiếu biểu quyết đang được che">
       <SurfaceCard neutral className="space-y-4">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-widest text-[#C9A66B]">
-            Phiếu kín • {currentVoter.name}
+          <p className="text-xs font-medium text-[#C9A66B]">
+            Phiếu kín · {currentVoter.name}
           </p>
-          <h2 className="mt-1 font-display text-lg font-bold text-[#EDE6D8]">
+          <h2 className="mt-1 font-display text-lg font-medium text-[#EDE8DF]">
             Chọn người bạn muốn treo cổ
           </h2>
           {isPacifist ? (
-            <p className="mt-1 text-xs text-[#e4c48a]">
+            <p className="mt-1 text-xs text-[#D8B982]">
               Bạn là Người yêu hòa bình — lá phiếu của bạn luôn là tha sống (Bỏ qua).
             </p>
           ) : isIdiot ? (
-            <p className="mt-1 text-xs text-[#e4c48a]">
+            <p className="mt-1 text-xs text-[#D8B982]">
               Bạn là Thằng ngốc — bạn bắt buộc phải bỏ phiếu treo cổ một người chơi.
             </p>
           ) : null}
@@ -534,10 +555,10 @@ export function DayVotingView() {
                   key={c.id}
                   type="button"
                   onClick={() => setSelectedVote((prev) => (prev === c.id ? null : c.id))}
-                  className={`min-h-[46px] rounded-xl border px-3 py-2 text-left text-sm font-semibold cursor-pointer ${
+                  className={`min-h-12 rounded-xl border px-3 py-2 text-left text-sm font-medium transition-colors duration-150 cursor-pointer ${
                     active
-                      ? 'border-[#C9A66B] bg-[#C9A66B] text-[#101218]'
-                      : 'border-[#C9A66B]/20 bg-[#151821] text-[#EDE6D8]'
+                      ? 'border-[#C9A66B] bg-[#C9A66B] text-[#121213]'
+                      : 'border-[#EDE8DF]/10 bg-[#212124] text-[#EDE8DF] hover:bg-[#2A2A2E]'
                   }`}
                 >
                   {c.name}
@@ -555,7 +576,7 @@ export function DayVotingView() {
               disabled={!selectedVote}
               onClick={() => void submitSingleBallot(selectedVote)}
             >
-              <Check className="h-4 w-4" />
+              <Check className="h-4 w-4" strokeWidth={1.5} />
               Gửi phiếu treo cổ
             </Button>
           ) : null}

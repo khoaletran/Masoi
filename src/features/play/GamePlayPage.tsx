@@ -1,11 +1,13 @@
-import { LogOut, Moon, ShieldAlert } from 'lucide-react';
+import { LogOut, Moon, ShieldAlert, Volume2, VolumeX } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useAppStore } from '@/application/stores/useAppStore';
+import { getStoryScenarioById } from '@/data/narration/stories';
 import { renderNarrationLine } from '@/data/narration/templates';
 import { useNavigationGuard } from '@/hooks/useNavigationGuard';
 import { useWakeLock } from '@/hooks/useWakeLock';
-import { Button, Modal, PageShell, SurfaceCard } from '@/components/ui';
+import { audioEngine } from '@/infrastructure/audio/audioEngine';
+import { Badge, Button, Modal, PageShell, SurfaceCard } from '@/components/ui';
 import { BlindTurnView } from '@/features/blind-turn/BlindTurnView';
 import {
   DawnRevealView,
@@ -23,21 +25,57 @@ export function GamePlayPage() {
   const beginNight = useAppStore((s) => s.beginNight);
   const abandonActiveMatch = useAppStore((s) => s.abandonActiveMatch);
   const narrate = useAppStore((s) => s.narrate);
+  const settings = useAppStore((s) => s.settings);
+  const updateSettings = useAppStore((s) => s.updateSettings);
 
   const [confirmExitOpen, setConfirmExitOpen] = useState(false);
 
+  const activeStory = getStoryScenarioById(game?.config.storyId);
   const isMatchActive = Boolean(game && game.phase !== 'GAME_OVER');
   useWakeLock(isMatchActive);
   useNavigationGuard(isMatchActive);
 
+  const gamePhase = game?.phase;
+  const requiresRecoveryCurtain = game?.requiresRecoveryCurtain;
+  const gameEnableAudio = game?.config.enableAudio;
+
+  useEffect(() => {
+    if (!gamePhase || requiresRecoveryCurtain || !settings.enableAudio || !gameEnableAudio) {
+      audioEngine.stopAmbient();
+      return;
+    }
+    if (gamePhase === 'NIGHT_INTRO' || gamePhase === 'NIGHT_BLIND_TURN') {
+      audioEngine.startAmbience('night');
+    } else if (
+      gamePhase === 'DAWN_REVEAL' ||
+      gamePhase === 'DEATH_REACTION' ||
+      gamePhase === 'DAY_DISCUSSION' ||
+      gamePhase === 'DAY_VOTING'
+    ) {
+      audioEngine.startAmbience('day');
+    } else {
+      audioEngine.stopAmbient();
+    }
+  }, [gamePhase, requiresRecoveryCurtain, gameEnableAudio, settings.enableAudio]);
+
+  useEffect(() => {
+    return () => {
+      audioEngine.stopAmbient();
+    };
+  }, []);
+
   useEffect(() => {
     if (game?.phase === 'NIGHT_INTRO' && !game.requiresRecoveryCurtain) {
-      const line = renderNarrationLine(
+      const nightFallLine = renderNarrationLine(
         game.config.narrationStyle,
         'NIGHT_FALL',
         { nightNumber: game.nightNumber },
         game.nightNumber,
       );
+      const line =
+        game.nightNumber === 1 && activeStory
+          ? `${activeStory.openingNarration} ${nightFallLine}`
+          : nightFallLine;
       narrate(line);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -45,9 +83,9 @@ export function GamePlayPage() {
 
   if (!game) {
     return (
-      <PageShell title="Phòng điều phối" backTo="/">
-        <SurfaceCard className="text-center py-8">
-          <p className="text-sm text-[#9EA5B3]">Không có trận đấu nào đang hoạt động.</p>
+      <PageShell title="Phòng điều phối" width="default" backTo="/">
+        <SurfaceCard className="py-8 text-center">
+          <p className="text-sm text-[#A6A198]">Không có trận đấu nào đang hoạt động.</p>
           <Button className="mt-4" fullWidth onClick={() => navigate('/setup')}>
             Tạo trận đấu mới
           </Button>
@@ -70,25 +108,25 @@ export function GamePlayPage() {
           : null;
 
     return (
-      <PageShell atmosphere="neutral" hideBack>
+      <PageShell atmosphere="neutral" width="narrow" hideBack>
         <div className="flex flex-1 flex-col justify-center">
-          <SurfaceCard neutral className="text-center py-8 px-5">
-            <ShieldAlert className="mx-auto mb-3 h-10 w-10 text-[#C9A66B]" />
-            <p className="text-xs font-semibold uppercase tracking-widest text-[#C9A66B]">
+          <SurfaceCard neutral className="px-5 py-8 text-center">
+            <ShieldAlert className="mx-auto mb-3 h-9 w-9 text-[#C9A66B]" strokeWidth={1.5} />
+            <p className="text-xs font-medium text-[#C9A66B]">
               Khôi phục trạng thái trận đấu
             </p>
-            <h1 className="mt-2 font-display text-2xl font-bold text-[#EDE6D8]">
+            <h1 className="mt-2 font-display text-2xl font-medium text-[#EDE8DF]">
               Màn hình trung lập bảo mật
             </h1>
-            <p className="mt-2 text-sm text-[#9EA5B3]">
+            <p className="mt-2 text-sm text-[#A6A198]">
               Trận đấu đã được khôi phục an toàn tại{' '}
-              <strong className="text-[#EDE6D8]">
+              <span className="font-medium text-[#EDE8DF]">
                 {game.phase.startsWith('NIGHT')
                   ? `Đêm ${game.nightNumber}`
                   : game.dayNumber > 0
                     ? `Ngày ${game.dayNumber}`
                     : 'Nhập vai'}
-              </strong>
+              </span>
               {activeTurnName ? ` — Lượt kế tiếp của ${activeTurnName}` : ''}.
             </p>
             <Button
@@ -126,22 +164,43 @@ export function GamePlayPage() {
           ? `Đêm thứ ${game.nightNumber}`
           : `Ngày thứ ${game.dayNumber}`;
 
+  const headerSubtitle =
+    game.phase === 'ROLE_REGISTRATION'
+      ? `Người ${Math.min(game.registration.currentPlayerIndex + 1, game.players.length)}/${game.players.length}`
+      : `${game.players.filter((p) => p.alive).length}/${game.players.length} người còn sống`;
+
   return (
     <PageShell
       title={headerTitle}
-      subtitle={`${game.players.filter((p) => p.alive).length}/${game.players.length} người còn sống`}
+      subtitle={headerSubtitle}
       atmosphere={atmosphere}
+      width="default"
       hideBack
       headerRight={
         game.phase !== 'GAME_OVER' ? (
-          <button
-            type="button"
-            onClick={() => setConfirmExitOpen(true)}
-            aria-label="Thoát trận"
-            className="rounded-xl border border-[#C9A66B]/20 bg-[#202531] p-2 text-[#9EA5B3] hover:text-[#EDE6D8] cursor-pointer"
-          >
-            <LogOut className="h-4 w-4" />
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => void updateSettings({ enableAudio: !settings.enableAudio })}
+              aria-label={settings.enableAudio ? 'Tắt nhạc nền' : 'Bật nhạc nền'}
+              title={settings.enableAudio ? 'Tắt nhạc nền' : 'Bật nhạc nền'}
+              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#EDE8DF]/10 bg-[#18181A] text-[#C9A66B] transition-colors duration-150 hover:text-[#EDE8DF] cursor-pointer"
+            >
+              {settings.enableAudio ? (
+                <Volume2 className="h-4 w-4" strokeWidth={1.5} />
+              ) : (
+                <VolumeX className="h-4 w-4 text-[#A6A198]" strokeWidth={1.5} />
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={() => setConfirmExitOpen(true)}
+              aria-label="Thoát trận"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#EDE8DF]/10 bg-[#18181A] text-[#A6A198] transition-colors duration-150 hover:text-[#EDE8DF] cursor-pointer"
+            >
+              <LogOut className="h-4 w-4" strokeWidth={1.5} />
+            </button>
+          </div>
         ) : null
       }
     >
@@ -149,17 +208,35 @@ export function GamePlayPage() {
 
       {game.phase === 'NIGHT_INTRO' ? (
         <div className="flex flex-1 flex-col justify-center">
-          <SurfaceCard className="text-center py-8 px-5">
-            <Moon className="mx-auto mb-3 h-10 w-10 text-[#C9A66B]" />
-            <p className="text-xs font-semibold uppercase tracking-widest text-[#C9A66B]">
+          <SurfaceCard className="px-5 py-8 text-center">
+            <Moon className="mx-auto mb-3 h-9 w-9 text-[#C9A66B]" strokeWidth={1.5} />
+            <p className="font-mono-num text-xs font-medium text-[#C9A66B]">
               Đêm thứ {game.nightNumber}
             </p>
-            <h2 className="mt-2 font-display text-2xl font-bold text-[#EDE6D8]">
+            <h2 className="mt-2 font-display text-2xl font-medium text-[#EDE8DF]">
               Màn đêm buông xuống
             </h2>
-            <p className="mt-2 text-sm text-[#9EA5B3]">
+            {activeStory ? (
+              <div className="mt-4 rounded-xl border border-[#C9A66B]/20 bg-[#141416]/80 px-4 py-3 text-left">
+                <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs font-medium text-[#C9A66B]">{activeStory.title}</span>
+                  <Badge tone="gold">{activeStory.genreLabel}</Badge>
+                </div>
+                <p className="text-xs italic leading-relaxed text-[#EDE8DF]/90">
+                  {game.nightNumber === 1
+                    ? activeStory.openingNarration
+                    : activeStory.nightHooks[
+                        (game.nightNumber - 2) % activeStory.nightHooks.length
+                      ]}
+                </p>
+              </div>
+            ) : null}
+            <p className="mt-3 text-sm text-[#A6A198]">
               Tất cả người chơi nhắm mắt. Hệ thống sẽ lần lượt gọi từng người qua{' '}
-              <strong className="text-[#EDE6D8]">{game.plannedNightRounds.length} vòng</strong> lượt ẩn danh.
+              <span className="font-mono-num font-medium text-[#EDE8DF]">
+                {game.plannedNightRounds.length} vòng
+              </span>{' '}
+              lượt ẩn danh.
             </p>
             <Button size="lg" fullWidth className="mt-6" onClick={() => void beginNight()}>
               Bắt đầu vòng hành động đêm
@@ -180,10 +257,10 @@ export function GamePlayPage() {
         title="Hủy trận đấu hiện tại?"
         onClose={() => setConfirmExitOpen(false)}
       >
-        <p className="text-sm text-[#D6D9E0]">
-          Nếu thoát ngay bây giờ, trận đấu đang chơi sẽ được đánh dấu tạm dừng/hủy bỏ và trở về trang chủ.
+        <p className="text-sm text-[#A6A198]">
+          Nếu thoát ngay bây giờ, trận đấu đang chơi sẽ được đánh dấu tạm dừng và trở về trang chủ.
         </p>
-        <div className="mt-4 grid grid-cols-2 gap-2.5">
+        <div className="mt-4 grid grid-cols-2 gap-3">
           <Button variant="secondary" onClick={() => setConfirmExitOpen(false)}>
             Ở lại trận
           </Button>

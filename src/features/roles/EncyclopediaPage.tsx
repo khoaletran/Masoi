@@ -30,27 +30,31 @@ export function EncyclopediaPage() {
     <PageShell
       title="Kho 64 nhân vật"
       subtitle={`${filtered.length}/${ALL_ROLES.length} vai trò Ultimate Werewolf`}
+      width="wide"
       backTo="/"
     >
-      <div className="space-y-3">
+      <div className="space-y-4">
         <SurfaceCard>
           <div className="relative">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#9EA5B3]" />
+            <Search
+              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#7D7972]"
+              strokeWidth={1.5}
+            />
             <input
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Tìm tên tiếng Việt, tiếng Anh hoặc kỹ năng..."
-              className="w-full rounded-xl border border-[#C9A66B]/20 bg-[#141720] py-2.5 pl-9 pr-3 text-sm text-[#EDE6D8] placeholder:text-[#7c8392] focus:border-[#C9A66B] focus:outline-none"
+              placeholder="Tìm tên hoặc kỹ năng"
+              className="h-10 w-full rounded-lg border border-[#EDE8DF]/10 bg-[#141416] pl-9 pr-3 text-sm text-[#EDE8DF] placeholder:text-[#7D7972] focus:border-[#C9A66B] focus:outline-none"
             />
           </div>
 
-          <div className="mt-2.5 grid grid-cols-2 gap-2">
+          <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
             <select
               aria-label="Lọc theo bộ mở rộng"
               value={expansionFilter}
               onChange={(e) => setExpansionFilter(e.target.value as Expansion | 'all')}
-              className="rounded-xl border border-[#C9A66B]/20 bg-[#141720] px-2.5 py-2 text-xs text-[#EDE6D8]"
+              className="h-10 w-full rounded-lg border border-[#EDE8DF]/10 bg-[#141416] px-3 text-xs text-[#EDE8DF] focus:border-[#C9A66B] focus:outline-none"
             >
               <option value="all">Tất cả 9 nhóm (64)</option>
               {(Object.keys(EXPANSION_LABELS) as Expansion[]).map((exp) => (
@@ -64,7 +68,7 @@ export function EncyclopediaPage() {
               aria-label="Lọc theo phe"
               value={factionFilter}
               onChange={(e) => setFactionFilter(e.target.value as Faction | 'all')}
-              className="rounded-xl border border-[#C9A66B]/20 bg-[#141720] px-2.5 py-2 text-xs text-[#EDE6D8]"
+              className="h-10 w-full rounded-lg border border-[#EDE8DF]/10 bg-[#141416] px-3 text-xs text-[#EDE8DF] focus:border-[#C9A66B] focus:outline-none"
             >
               <option value="all">Tất cả phe</option>
               <option value="villager">Phe Dân làng</option>
@@ -73,7 +77,7 @@ export function EncyclopediaPage() {
             </select>
           </div>
 
-          <label className="mt-2.5 flex items-center justify-between text-xs text-[#D6D9E0] cursor-pointer">
+          <label className="mt-3 flex items-center justify-between text-xs text-[#A6A198] cursor-pointer">
             <span>Chỉ hiện vai đã hỗ trợ logic trong MVP (32)</span>
             <input
               type="checkbox"
@@ -84,11 +88,11 @@ export function EncyclopediaPage() {
           </label>
         </SurfaceCard>
 
-        <div className="space-y-2">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           {filtered.map((role) => {
             const scoreLabel =
               role.balanceScore === null
-                ? 'Chưa rõ'
+                ? '—'
                 : role.balanceScore > 0
                   ? `+${role.balanceScore}`
                   : String(role.balanceScore);
@@ -97,26 +101,28 @@ export function EncyclopediaPage() {
                 key={role.id}
                 type="button"
                 onClick={() => setSelectedRole(role)}
-                className="w-full rounded-2xl border border-[#C9A66B]/20 bg-[#1B1F2A] p-3 text-left hover:border-[#C9A66B]/55 transition cursor-pointer"
+                className="w-full rounded-2xl border border-[#EDE8DF]/8 bg-[#18181A] p-4 text-left transition-colors duration-150 hover:border-[#EDE8DF]/20 hover:bg-[#212124] cursor-pointer"
               >
                 <div className="flex items-start gap-3">
                   <RoleGlyph roleId={role.id} faction={role.faction} size="md" />
-                  <div className="flex-1 min-w-0">
+                  <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between gap-2">
-                      <p className="truncate font-display text-base font-bold text-[#EDE6D8]">
+                      <p className="truncate font-display text-base font-medium text-[#EDE8DF]">
                         {role.name}
                       </p>
-                      <div className="flex items-center gap-1.5 shrink-0">
-                        <Badge tone="neutral">{scoreLabel}</Badge>
+                      <div className="flex shrink-0 items-center gap-2">
                         {!role.supported ? (
-                          <Badge tone="gold">Phase 7</Badge>
+                          <span className="text-[11px] text-[#7D7972]">Tra cứu</span>
                         ) : null}
+                        <span className="font-mono-num text-xs text-[#A6A198]">
+                          {scoreLabel}
+                        </span>
                       </div>
                     </div>
-                    <p className="text-xs text-[#C9A66B]">
+                    <p className="mt-0.5 text-xs text-[#C9A66B]">
                       {role.englishName} · {EXPANSION_LABELS[role.expansion]}
                     </p>
-                    <p className="mt-1 line-clamp-2 text-xs text-[#9EA5B3]">
+                    <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-[#A6A198]">
                       {role.description}
                     </p>
                   </div>
@@ -160,45 +166,46 @@ export function EncyclopediaPage() {
               </Badge>
               <Badge tone="neutral">Độ khó: {selectedRole.difficulty}/5</Badge>
               <Badge tone="gold">
-                {selectedRole.supported ? 'Đã hỗ trợ logic MVP' : 'Tra cứu (Phase 7)'}
+                {selectedRole.supported ? 'Đã hỗ trợ logic MVP' : 'Tra cứu'}
               </Badge>
             </div>
 
-            <p className="leading-relaxed text-[#EDE6D8]">{selectedRole.description}</p>
+            <p className="leading-relaxed text-[#EDE8DF]">{selectedRole.description}</p>
 
             {selectedRole.abilities.length > 0 ? (
-              <div className="rounded-xl border border-[#C9A66B]/15 bg-[#141720] p-3">
-                <p className="text-xs font-semibold text-[#C9A66B] mb-1">Kỹ năng kích hoạt</p>
+              <div className="rounded-xl border border-[#EDE8DF]/8 bg-[#141416] p-3">
+                <p className="mb-1 text-xs font-medium text-[#C9A66B]">Kỹ năng kích hoạt</p>
                 {selectedRole.abilities.map((ab) => (
-                  <p key={ab.id} className="text-xs text-[#D6D9E0]">
-                    • <strong>{ab.name}</strong> ({ab.phase}): {ab.description}
+                  <p key={ab.id} className="text-xs text-[#A6A198]">
+                    • <span className="font-medium text-[#EDE8DF]">{ab.name}</span> ({ab.phase}):{' '}
+                    {ab.description}
                   </p>
                 ))}
               </div>
             ) : null}
 
             {selectedRole.dependencies.length > 0 ? (
-              <p className="text-xs text-[#e4c48a]">
-                <strong>Phụ thuộc bắt buộc:</strong>{' '}
+              <p className="text-xs text-[#D8B982]">
+                <span className="font-medium">Phụ thuộc bắt buộc:</span>{' '}
                 {selectedRole.dependencies.map((d) => getRoleName(d)).join(', ')}
               </p>
             ) : null}
 
             {selectedRole.synergies.length > 0 ? (
-              <p className="text-xs text-[#9EA5B3]">
-                <strong>Hỗ trợ tốt cùng:</strong>{' '}
+              <p className="text-xs text-[#A6A198]">
+                <span className="font-medium text-[#EDE8DF]">Hỗ trợ tốt cùng:</span>{' '}
                 {selectedRole.synergies.map((s) => getRoleName(s)).join(', ')}
               </p>
             ) : null}
 
             {selectedRole.counters.length > 0 ? (
-              <p className="text-xs text-[#9EA5B3]">
-                <strong>Khắc chế / Đối đầu:</strong>{' '}
+              <p className="text-xs text-[#A6A198]">
+                <span className="font-medium text-[#EDE8DF]">Khắc chế / Đối đầu:</span>{' '}
                 {selectedRole.counters.map((c) => getRoleName(c)).join(', ')}
               </p>
             ) : null}
 
-            <p className="text-[11px] text-[#7c8392] border-t border-[#C9A66B]/15 pt-2">
+            <p className="border-t border-[#EDE8DF]/8 pt-2 text-xs text-[#7D7972]">
               Nguồn: {selectedRole.ruleSource} · Số bản sao mặc định: {selectedRole.quantity}
             </p>
           </div>

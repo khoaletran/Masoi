@@ -12,21 +12,21 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   primary:
-    'bg-[#C9A66B] text-[#101218] font-semibold hover:bg-[#d5b57e] active:scale-[0.99] shadow-md shadow-black/40 border border-[#e3c693]/50',
+    'bg-[#C9A66B] text-[#121213] font-medium hover:bg-[#D4B47D] border border-[#DFC28E]/40 shadow-[inset_0_1px_0_rgba(255,255,255,0.2)]',
   secondary:
-    'bg-[#202531] text-[#EDE6D8] font-medium hover:bg-[#282E3D] border border-[#C9A66B]/30 active:scale-[0.99]',
+    'bg-[#212124] text-[#EDE8DF] font-medium hover:bg-[#2A2A2E] border border-[#EDE8DF]/10',
   neutral:
-    'bg-[#202531] text-[#EDE6D8] font-medium hover:bg-[#282E3D] border border-[#C9A66B]/35 active:scale-[0.99]',
+    'bg-[#212124] text-[#EDE8DF] font-medium hover:bg-[#2A2A2E] border border-[#EDE8DF]/12',
   danger:
-    'bg-[#A63D46] text-[#EDE6D8] font-semibold hover:bg-[#b84953] border border-[#d66c75]/35 active:scale-[0.99]',
+    'bg-[#A63D46] text-[#EDE8DF] font-medium hover:bg-[#B84953] border border-[#EDE8DF]/12',
   ghost:
-    'bg-transparent text-[#9EA5B3] hover:text-[#EDE6D8] hover:bg-[#202531]/60 border border-transparent',
+    'bg-transparent text-[#A6A198] hover:text-[#EDE8DF] hover:bg-[#212124] border border-transparent',
 };
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {
-  sm: 'min-h-[38px] px-3 py-1.5 text-sm rounded-lg',
-  md: 'min-h-[48px] px-4 py-2.5 text-sm rounded-xl',
-  lg: 'min-h-[54px] px-5 py-3 text-base rounded-xl',
+  sm: 'min-h-9 px-3.5 py-1.5 text-[13px] rounded-lg',
+  md: 'min-h-11 px-4 py-2 text-sm rounded-lg',
+  lg: 'min-h-12 px-5 py-2.5 text-sm rounded-[10px]',
 };
 
 export function Button({
@@ -43,7 +43,7 @@ export function Button({
     <button
       type={type}
       disabled={disabled}
-      className={`inline-flex items-center justify-center gap-2 transition-all duration-150 cursor-pointer disabled:opacity-45 disabled:pointer-events-none select-none ${VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${fullWidth ? 'w-full' : ''} ${className}`}
+      className={`inline-flex items-center justify-center gap-2 whitespace-nowrap transition-[background-color,border-color,color,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C9A66B] cursor-pointer disabled:opacity-45 disabled:pointer-events-none select-none ${VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${fullWidth ? 'w-full' : ''} ${className}`}
       {...rest}
     >
       {children}

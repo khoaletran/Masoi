@@ -3,11 +3,11 @@ import type { ReactNode } from 'react';
 type BadgeTone = 'gold' | 'wolf' | 'villager' | 'neutral' | 'third_party';
 
 const TONE_CLASSES: Record<BadgeTone, string> = {
-  gold: 'bg-[#C9A66B]/15 text-[#C9A66B] border-[#C9A66B]/35',
-  wolf: 'bg-[#A63D46]/20 text-[#e8939a] border-[#A63D46]/45',
-  villager: 'bg-[#6989B5]/20 text-[#9dbce6] border-[#6989B5]/45',
-  third_party: 'bg-[#C9A66B]/20 text-[#e4c48a] border-[#C9A66B]/45',
-  neutral: 'bg-[#282E3D] text-[#D0D5DF] border-[#C9A66B]/20',
+  gold: 'bg-[#C9A66B]/12 text-[#D8B982] border-[#C9A66B]/30',
+  wolf: 'bg-[#B54952]/15 text-[#E59AA0] border-[#B54952]/35',
+  villager: 'bg-[#6384B0]/15 text-[#9DBBE3] border-[#6384B0]/35',
+  third_party: 'bg-[#C9A66B]/12 text-[#D8B982] border-[#C9A66B]/30',
+  neutral: 'bg-[#212124] text-[#A6A198] border-[#EDE8DF]/10',
 };
 
 export function Badge({
@@ -21,7 +21,7 @@ export function Badge({
 }) {
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-medium ${TONE_CLASSES[tone]} ${className}`}
+      className={`inline-flex items-center gap-1 whitespace-nowrap rounded-md border px-2 py-0.5 text-xs font-normal tabular-nums ${TONE_CLASSES[tone]} ${className}`}
     >
       {children}
     </span>

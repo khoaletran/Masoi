@@ -1,27 +1,32 @@
 @import "tailwindcss";
 
 @theme {
-  --color-obsidian: #101218;
-  --color-slate-card: #202531;
-  --color-slate-elevated: #282e3d;
-  --color-wolf: #a63d46;
+  --color-obsidian: #121213;
+  --color-slate-card: #18181a;
+  --color-slate-elevated: #212124;
+  --color-wolf: #b54952;
   --color-gold: #c9a66b;
-  --color-villager: #6989b5;
-  --color-parchment: #ede6d8;
-  --color-ash: #9ea5b3;
+  --color-villager: #6384b0;
+  --color-parchment: #ede8df;
+  --color-ash: #a6a198;
+  --color-muted: #7d7972;
 
   --font-display: 'Playfair Display', Georgia, 'Times New Roman', serif;
   --font-sans: 'Be Vietnam Pro', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 :root {
   color-scheme: dark;
+  --ease-unslop: cubic-bezier(0.22, 1, 0.36, 1);
+  --hairline: rgba(237, 232, 223, 0.08);
+  --hairline-strong: rgba(237, 232, 223, 0.14);
 }
 
 html,
 body {
-  background-color: #101218;
-  color: #ede6d8;
+  background-color: #121213;
+  color: #ede8df;
   font-family: var(--font-sans);
   min-height: 100dvh;
   overscroll-behavior-y: contain;
@@ -32,17 +37,23 @@ body {
   font-family: var(--font-display);
 }
 
-.parchment-grain {
-  background-image:
-    radial-gradient(circle at 20% 15%, rgba(201, 166, 107, 0.08) 0%, transparent 45%),
-    radial-gradient(circle at 80% 85%, rgba(32, 37, 49, 0.5) 0%, transparent 55%),
-    linear-gradient(180deg, rgba(32, 37, 49, 0.92) 0%, rgba(20, 23, 31, 0.97) 100%);
+.font-mono-num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
 }
 
-.neutral-slate-surface {
-  background-image:
-    radial-gradient(circle at 50% 0%, rgba(201, 166, 107, 0.06) 0%, transparent 50%),
-    linear-gradient(180deg, #202531 0%, #171b24 100%);
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.surface-card {
+  background-color: #18181a;
+  border: 1px solid var(--hairline);
+}
+
+.surface-raised {
+  background-color: #212124;
+  border: 1px solid var(--hairline);
 }
 
 @media (prefers-reduced-motion: reduce) {

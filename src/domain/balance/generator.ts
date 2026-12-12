@@ -44,7 +44,10 @@ function getEligibleRoles(config: GameConfig, lockedRoles: DeckAllocation): Role
     if (lockedIds.has(role.id)) return true;
     if (!config.enabledExpansions.includes(role.expansion)) return false;
     if (role.difficulty > maxDifficulty && config.playStyle !== 'chaos') return false;
-    if (config.playStyle === 'classic' && role.faction === 'third_party') return false;
+    if (config.playStyle === 'classic') {
+      if (role.faction === 'third_party') return false;
+      if (role.id === 'lycan' || role.id === 'cursed') return false;
+    }
     return true;
   });
 }
@@ -352,21 +355,24 @@ export function generateDeckRecommendations(
     );
   }
 
-  scored.sort((a, b) => b.balance.compositeScore - a.balance.compositeScore);
+  const balancedOnly = scored.filter((s) => s.balance.verdict !== 'Mất cân bằng');
+  const finalPool = balancedOnly.length > 0 ? balancedOnly : scored;
 
-  if (scored.length <= desiredCount) {
-    return scored;
+  finalPool.sort((a, b) => b.balance.compositeScore - a.balance.compositeScore);
+
+  if (finalPool.length <= desiredCount) {
+    return finalPool;
   }
 
   // 4. Keep best curated/top anchor + Weighted Random selection from top pool for variety
   const chosen: DeckRecommendation[] = [];
   const chosenHashes = new Set<string>();
 
-  const best = scored[0]!;
+  const best = finalPool[0]!;
   chosen.push(best);
   chosenHashes.add(best.hash);
 
-  const pool = scored.slice(1, Math.min(scored.length, 18));
+  const pool = finalPool.slice(1, Math.min(finalPool.length, 18));
   while (chosen.length < desiredCount && pool.length > 0) {
     const weighted = pool.map((rec) => ({
       item: rec,

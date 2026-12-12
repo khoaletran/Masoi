@@ -10,6 +10,7 @@ export type FirstNightRule = 'standard' | 'no_wolf_kill';
 
 export type NarrationStyle =
   | 'horror'
+  | 'detective'
   | 'fairytale'
   | 'vietnamese_village'
   | 'humorous'
@@ -43,6 +44,7 @@ export interface GameConfig {
   strictBlindTimer: boolean;
   reducedMotion: boolean;
   seed: number;
+  storyId?: string;
 }
 
 export interface AppSettings {
@@ -56,4 +58,5 @@ export interface AppSettings {
   reducedMotion: boolean;
   defaultTurnDurationSeconds: number;
   defaultDiscussionDurationSeconds: number;
+  lastStoryId?: string | null;
 }
