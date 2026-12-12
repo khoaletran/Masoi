@@ -4,7 +4,9 @@ import {
   type BlindTurnSubStep,
   type GameMachineEvent,
 } from '@/application/state-machine/gameMachine';
+import type { OfflineNarrationClipKey } from '@/data/narration/offlineAudioManifest';
 import { pickRandomStoryScenario } from '@/data/narration/stories';
+import { renderNarrationLine } from '@/data/narration/templates';
 import { DEFAULT_CARD_INVENTORY } from '@/data/roles';
 import { createInitialGameState, type SubmitBlindActionInput } from '@/domain/game';
 import type {
@@ -20,7 +22,10 @@ import {
   DEFAULT_APP_SETTINGS,
   gameRepository,
 } from '@/infrastructure/persistence/gameRepository';
-import { speechEngine } from '@/infrastructure/speech/speechEngine';
+import {
+  speechEngine,
+  type SpeechPlaybackSource,
+} from '@/infrastructure/speech/speechEngine';
 
 export function buildDefaultPlayers(count: number): PlayerSetupEntry[] {
   return Array.from({ length: count }, (_, idx) => ({
@@ -64,6 +69,10 @@ export type ReactionUiStep = 'HANDOFF' | 'ACTION';
 
 type GameActorInstance = ReturnType<typeof createGameActor>;
 
+export interface NarrateOptions {
+  offlineClipKey?: OfflineNarrationClipKey;
+}
+
 interface AppStoreState {
   initialized: boolean;
   settings: AppSettings;
@@ -75,6 +84,9 @@ interface AppStoreState {
   blindUiStep: BlindUiStep;
   reactionUiStep: ReactionUiStep;
   currentSubtitle: string | null;
+  speechSource: SpeechPlaybackSource | null;
+  isSpeechLoading: boolean;
+  lastOfflineClipKey: OfflineNarrationClipKey | undefined;
 
   initialize: () => Promise<void>;
   updateSettings: (partial: Partial<AppSettings>) => Promise<void>;
@@ -99,7 +111,7 @@ interface AppStoreState {
   openDayVoting: () => Promise<void>;
   resolveQuickVote: (targetId: string | null) => Promise<void>;
   resolveAccurateVote: (ballots: Record<string, string | null>) => Promise<void>;
-  narrate: (text: string) => void;
+  narrate: (text: string, options?: NarrateOptions) => void;
 }
 
 let activeActor: GameActorInstance | null = null;
@@ -134,12 +146,19 @@ export const useAppStore = create<AppStoreState>((set, get) => ({
   blindUiStep: 'HANDOFF',
   reactionUiStep: 'HANDOFF',
   currentSubtitle: null,
+  speechSource: null,
+  isSpeechLoading: false,
+  lastOfflineClipKey: undefined,
 
   initialize: async () => {
     if (get().initialized) return;
 
-    speechEngine.subscribeSubtitle((sub) => {
-      set({ currentSubtitle: sub });
+    speechEngine.subscribeStatus((st) => {
+      set({
+        currentSubtitle: st.subtitle,
+        speechSource: st.source,
+        isSpeechLoading: st.isLoading,
+      });
     });
 
     const [settings, inventory, active] = await Promise.all([
@@ -202,6 +221,7 @@ export const useAppStore = create<AppStoreState>((set, get) => ({
             ...state.activeGame,
             config: {
               ...state.activeGame.config,
+              narrationStyle: next.narrationStyle,
               enableAudio: next.enableAudio,
               enableTTS: next.enableTTS,
             },
@@ -240,6 +260,7 @@ export const useAppStore = create<AppStoreState>((set, get) => ({
   },
 
   startMatchFromSetup: async () => {
+    speechEngine.unlock();
     const { setupDraft, selectedDeck, settings } = get();
     if (!selectedDeck) {
       throw new Error('Vui lòng chọn tổ hợp nhân vật trước khi bắt đầu.');
@@ -288,6 +309,7 @@ export const useAppStore = create<AppStoreState>((set, get) => ({
   },
 
   acknowledgeRecoveryCurtain: () => {
+    speechEngine.unlock();
     if (!activeActor) return;
     const next = dispatchMachine({ type: 'ACKNOWLEDGE_RECOVERY' });
     set({
@@ -308,6 +330,7 @@ export const useAppStore = create<AppStoreState>((set, get) => ({
   },
 
   finalizeRoleRegistration: async () => {
+    speechEngine.unlock();
     const next = dispatchMachine({ type: 'VERIFY_REGISTRATION' });
     await gameRepository.saveSnapshot(next.game);
     if (next.game.phase === 'NIGHT_INTRO' && next.game.config.enableAudio) {
@@ -322,11 +345,32 @@ export const useAppStore = create<AppStoreState>((set, get) => ({
   },
 
   beginNight: async () => {
+    speechEngine.unlock();
     const next = dispatchMachine({ type: 'START_NIGHT' });
     await gameRepository.saveSnapshot(next.game);
     if (next.game.config.enableAudio) {
       audioEngine.startAmbience('night');
     }
+
+    const { settings } = get();
+    if (next.game.config.enableTTS && settings.ttsEngineMode === 'auto') {
+      const turnTexts =
+        next.game.nightRoundState?.turnOrder.map((pid, idx) => {
+          const pName = next.game.players.find((p) => p.id === pid)?.name ?? 'Người chơi';
+          return renderNarrationLine(
+            next.game.config.narrationStyle,
+            'PLAYER_TURN',
+            { playerName: pName, nightNumber: next.game.nightNumber },
+            idx,
+          );
+        }) ?? [];
+      void speechEngine.prefetch(turnTexts, {
+        engineMode: settings.ttsEngineMode,
+        neuralVoice: settings.ttsNeuralVoice,
+        narrationStyle: next.game.config.narrationStyle,
+      });
+    }
+
     set({
       activeGame: next.game,
       machineStateName: next.machineStateName,
@@ -335,6 +379,7 @@ export const useAppStore = create<AppStoreState>((set, get) => ({
   },
 
   revealBlindTurnAction: () => {
+    speechEngine.unlock();
     const next = dispatchMachine({ type: 'REVEAL_BLIND_TURN' });
     set({ blindUiStep: next.blindUiStep });
   },
@@ -447,13 +492,20 @@ export const useAppStore = create<AppStoreState>((set, get) => ({
     });
   },
 
-  narrate: (text) => {
+  narrate: (text, options) => {
+    speechEngine.unlock();
     const { settings, activeGame } = get();
     const ttsEnabled = activeGame ? activeGame.config.enableTTS : settings.enableTTS;
+    const style = activeGame ? activeGame.config.narrationStyle : settings.narrationStyle;
+    set({ lastOfflineClipKey: options?.offlineClipKey });
     speechEngine.speak(text, {
       enabled: ttsEnabled,
+      engineMode: settings.ttsEngineMode,
+      neuralVoice: settings.ttsNeuralVoice,
+      narrationStyle: style,
       rate: settings.ttsRate,
       voiceURI: settings.ttsVoiceURI,
+      offlineClipKey: options?.offlineClipKey,
     });
   },
 }));

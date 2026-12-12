@@ -1,34 +1,78 @@
 import { Minus, Plus, RotateCcw, Trash2, Volume2 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useAppStore } from '@/application/stores/useAppStore';
+import { OFFLINE_AUDIO_TEXTS } from '@/data/narration/offlineAudioManifest';
 import { ALL_ROLES } from '@/data/roles';
 import { countDeckCards } from '@/domain/balance';
-import type { NarrationStyle } from '@/domain/types';
+import type {
+  NarrationStyle,
+  TtsEngineMode,
+  TtsNeuralVoiceChoice,
+} from '@/domain/types';
 import { gameRepository } from '@/infrastructure/persistence/gameRepository';
-import { speechEngine, type SpeechVoiceInfo } from '@/infrastructure/speech/speechEngine';
+import {
+  isIOSDevice,
+  speechEngine,
+  type SpeechPlaybackSource,
+  type SpeechVoiceInfo,
+} from '@/infrastructure/speech/speechEngine';
+import {
+  clearTtsAudioCache,
+  getTtsCacheStats,
+  type TtsCacheStats,
+} from '@/infrastructure/speech/ttsCache';
 import { Badge, Button, Modal, PageShell, SurfaceCard } from '@/components/ui';
+
+function formatPlaybackSourceHint(source: SpeechPlaybackSource | null): string | null {
+  switch (source) {
+    case 'online_neural':
+      return 'Đang phát bằng giọng AI Online (đã lưu cache offline)';
+    case 'cache':
+      return 'Đang phát từ bộ nhớ đệm AI Offline';
+    case 'offline_pack':
+      return 'Đang phát bằng gói giọng AI Offline tích hợp';
+    case 'device_tts':
+      return 'Đang phát bằng giọng thiết bị (Web Speech)';
+    case 'subtitle_only':
+      return 'Chỉ hiển thị phụ đề';
+    default:
+      return null;
+  }
+}
 
 export function SettingsPage() {
   const settings = useAppStore((s) => s.settings);
   const inventory = useAppStore((s) => s.inventory);
+  const speechSource = useAppStore((s) => s.speechSource);
   const updateSettings = useAppStore((s) => s.updateSettings);
   const updateInventory = useAppStore((s) => s.updateInventory);
   const resetInventory = useAppStore((s) => s.resetInventory);
   const narrate = useAppStore((s) => s.narrate);
 
   const [voices, setVoices] = useState<SpeechVoiceInfo[]>([]);
+  const [showAllLanguages, setShowAllLanguages] = useState(false);
+  const [cacheStats, setCacheStats] = useState<TtsCacheStats>({ count: 0, totalBytes: 0 });
   const [invSearch, setInvSearch] = useState('');
   const [confirmResetDb, setConfirmResetDb] = useState(false);
 
+  const refreshCacheStats = useCallback(() => {
+    void getTtsCacheStats().then(setCacheStats);
+  }, []);
+
   useEffect(() => {
-    const load = () => setVoices(speechEngine.listVoices());
+    const load = () =>
+      setVoices(speechEngine.listVoices({ includeOtherLanguages: showAllLanguages }));
     load();
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       window.speechSynthesis.addEventListener('voiceschanged', load);
       return () => window.speechSynthesis.removeEventListener('voiceschanged', load);
     }
     return undefined;
-  }, []);
+  }, [showAllLanguages]);
+
+  useEffect(() => {
+    refreshCacheStats();
+  }, [refreshCacheStats, speechSource]);
 
   const totalInventoryCards = countDeckCards(inventory);
   const filteredRoles = ALL_ROLES.filter((r) => {
@@ -42,6 +86,12 @@ export function SettingsPage() {
     const nextVal = Math.max(0, Math.min(30, cur + delta));
     void updateInventory({ ...inventory, [roleId]: nextVal });
   };
+
+  const showDeviceVoicePicker =
+    settings.ttsEngineMode === 'device_tts' || voices.length > 0;
+  const onlyCompactOnIos = isIOSDevice() && speechEngine.hasOnlyCompactVietnameseVoice();
+  const sourceHint = formatPlaybackSourceHint(speechSource);
+  const cacheKb = Math.round(cacheStats.totalBytes / 1024);
 
   return (
     <PageShell
@@ -86,7 +136,7 @@ export function SettingsPage() {
             </div>
 
             <label className="flex items-center justify-between text-sm text-[#EDE8DF] cursor-pointer">
-              <span>Giọng đọc tiếng Việt (Web Speech)</span>
+              <span>Giọng đọc quản trò tiếng Việt</span>
               <input
                 type="checkbox"
                 checked={settings.enableTTS}
@@ -94,6 +144,71 @@ export function SettingsPage() {
                 className="h-4 w-4 accent-[#C9A66B]"
               />
             </label>
+
+            <div>
+              <label
+                htmlFor="tts-engine-mode"
+                className="mb-1.5 block text-xs text-[#A6A198]"
+              >
+                Chế độ giọng đọc
+              </label>
+              <select
+                id="tts-engine-mode"
+                value={settings.ttsEngineMode}
+                onChange={(e) =>
+                  void updateSettings({ ttsEngineMode: e.target.value as TtsEngineMode })
+                }
+                className="h-10 w-full rounded-lg border border-[#EDE8DF]/10 bg-[#141416] px-3 text-xs text-[#EDE8DF] focus:border-[#C9A66B] focus:outline-none"
+              >
+                <option value="auto">Tự động (AI Online + Gói Offline)</option>
+                <option value="offline_pack">Chỉ dùng gói AI Offline</option>
+                <option value="device_tts">Giọng mặc định thiết bị</option>
+              </select>
+            </div>
+
+            {settings.ttsEngineMode !== 'device_tts' ? (
+              <div>
+                <label
+                  htmlFor="tts-neural-voice"
+                  className="mb-1.5 block text-xs text-[#A6A198]"
+                >
+                  Giọng quản trò AI
+                </label>
+                <select
+                  id="tts-neural-voice"
+                  value={settings.ttsNeuralVoice}
+                  onChange={(e) =>
+                    void updateSettings({
+                      ttsNeuralVoice: e.target.value as TtsNeuralVoiceChoice,
+                    })
+                  }
+                  className="h-10 w-full rounded-lg border border-[#EDE8DF]/10 bg-[#141416] px-3 text-xs text-[#EDE8DF] focus:border-[#C9A66B] focus:outline-none"
+                >
+                  <option value="auto">Tự động theo phong cách</option>
+                  <option value="vi-VN-NamMinhNeural">Nam Minh (Nam trầm)</option>
+                  <option value="vi-VN-HoaiMyNeural">Hoài Mỹ (Nữ truyền cảm)</option>
+                </select>
+              </div>
+            ) : null}
+
+            <div>
+              <div className="mb-1.5 flex justify-between text-xs text-[#A6A198]">
+                <span>Tốc độ đọc</span>
+                <span className="font-mono-num text-[#EDE8DF]">
+                  {settings.ttsRate.toFixed(2)}×
+                </span>
+              </div>
+              <input
+                type="range"
+                min={0.8}
+                max={1.25}
+                step={0.05}
+                value={settings.ttsRate}
+                onChange={(e) => void updateSettings({ ttsRate: Number(e.target.value) })}
+                aria-label="Tốc độ đọc"
+                className="w-full accent-[#C9A66B]"
+              />
+            </div>
 
             <div>
               <label className="mb-1.5 block text-xs text-[#A6A198]">
@@ -115,42 +230,98 @@ export function SettingsPage() {
               </select>
             </div>
 
-            {voices.length > 0 ? (
-              <div>
-                <label className="mb-1.5 block text-xs text-[#A6A198]">Giọng hệ thống</label>
+            {showDeviceVoicePicker ? (
+              <div className="space-y-2 rounded-xl border border-[#EDE8DF]/8 bg-[#141416]/70 p-3">
+                <div className="flex items-center justify-between gap-2">
+                  <label htmlFor="tts-device-voice" className="text-xs text-[#A6A198]">
+                    Giọng thiết bị dự phòng (chỉ lọc tiếng Việt)
+                  </label>
+                </div>
                 <select
+                  id="tts-device-voice"
                   value={settings.ttsVoiceURI ?? ''}
                   onChange={(e) =>
                     void updateSettings({ ttsVoiceURI: e.target.value || null })
                   }
-                  className="h-10 w-full rounded-lg border border-[#EDE8DF]/10 bg-[#141416] px-3 text-xs text-[#EDE8DF] focus:border-[#C9A66B] focus:outline-none"
+                  className="h-9 w-full rounded-lg border border-[#EDE8DF]/10 bg-[#141416] px-2.5 text-xs text-[#EDE8DF] focus:border-[#C9A66B] focus:outline-none"
                 >
-                  <option value="">Tự động chọn giọng tiếng Việt</option>
+                  <option value="">Tự động chọn giọng tiếng Việt tốt nhất</option>
                   {voices.map((v) => (
                     <option key={v.voiceURI} value={v.voiceURI}>
                       {v.name} ({v.lang})
                     </option>
                   ))}
                 </select>
+                <label className="flex items-center justify-between text-[11px] text-[#7D7972] cursor-pointer">
+                  <span>Hiện thêm giọng ngôn ngữ khác</span>
+                  <input
+                    type="checkbox"
+                    checked={showAllLanguages}
+                    onChange={(e) => setShowAllLanguages(e.target.checked)}
+                    className="h-3.5 w-3.5 accent-[#C9A66B]"
+                  />
+                </label>
+                {onlyCompactOnIos ? (
+                  <p className="text-[11px] leading-relaxed text-[#A6A198]">
+                    Mẹo iOS: nếu dùng giọng thiết bị, bạn có thể tải thêm bản Nâng cao trong Cài đặt → Trợ năng → Nội dung được đọc → Tiếng Việt.
+                  </p>
+                ) : null}
               </div>
             ) : (
               <p className="text-xs leading-relaxed text-[#7D7972]">
-                Thiết bị chưa cung cấp giọng nói hệ thống; phụ đề tiếng Việt vẫn hiển thị đầy đủ khi chơi offline.
+                Gói giọng AI Offline và phụ đề tiếng Việt luôn sẵn sàng ngay cả khi mất mạng.
               </p>
             )}
 
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() =>
-                narrate(
-                  'Đêm thứ nhất buông xuống ngôi làng. Mọi người hãy nhắm mắt và giữ bí mật vai trò.',
-                )
-              }
-            >
-              <Volume2 className="h-4 w-4" strokeWidth={1.5} />
-              Nghe thử giọng quản trò
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => {
+                  speechEngine.unlock();
+                  narrate(OFFLINE_AUDIO_TEXTS.test_sample, {
+                    offlineClipKey: 'test_sample',
+                  });
+                }}
+              >
+                <Volume2 className="h-4 w-4" strokeWidth={1.5} />
+                Nghe thử giọng quản trò
+              </Button>
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => {
+                  speechEngine.unlock();
+                  narrate(
+                    'Mời Khoa nhận lấy điện thoại và thực hiện nghi thức trong bóng tối.',
+                    { offlineClipKey: 'turn_seat_1' },
+                  );
+                }}
+              >
+                Thử đọc tên riêng
+              </Button>
+            </div>
+
+            {sourceHint ? (
+              <p className="text-[11px] text-[#C9A66B]">{sourceHint}</p>
+            ) : null}
+
+            <div className="flex items-center justify-between border-t border-[#EDE8DF]/8 pt-3 text-xs">
+              <span className="text-[#A6A198]">
+                Bộ nhớ đệm AI: <span className="font-mono-num text-[#EDE8DF]">{cacheStats.count}</span> câu ({cacheKb} KB)
+              </span>
+              <button
+                type="button"
+                disabled={cacheStats.count === 0}
+                onClick={async () => {
+                  await clearTtsAudioCache();
+                  refreshCacheStats();
+                }}
+                className="text-xs font-medium text-[#C9A66B] hover:underline disabled:opacity-40 cursor-pointer"
+              >
+                Xóa cache
+              </button>
+            </div>
           </SurfaceCard>
 
           <SurfaceCard className="space-y-4">

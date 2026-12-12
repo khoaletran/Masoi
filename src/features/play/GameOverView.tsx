@@ -2,6 +2,7 @@ import { History, Home, RotateCcw, Trophy } from 'lucide-react';
 import { useEffect } from 'react';
 import { useNavigate } from 'react-router';
 import { useAppStore } from '@/application/stores/useAppStore';
+import { resolveGameOverClipKey } from '@/data/narration/offlineAudioManifest';
 import { getStoryScenarioById } from '@/data/narration/stories';
 import { renderNarrationLine } from '@/data/narration/templates';
 import { getRoleById } from '@/data/roles';
@@ -24,7 +25,9 @@ export function GameOverView() {
       { winnerTitle: result.winners.map((w) => w.title).join(' & ') },
       game.dayNumber,
     );
-    narrate(line);
+    narrate(line, {
+      offlineClipKey: resolveGameOverClipKey(result.winners.map((w) => w.faction)),
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [game.sessionId]);
 

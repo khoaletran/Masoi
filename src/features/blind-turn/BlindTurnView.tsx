@@ -1,6 +1,7 @@
 import { Check, EyeOff, Lock, Shield, Users } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useAppStore } from '@/application/stores/useAppStore';
+import { resolveTurnSeatClipKey } from '@/data/narration/offlineAudioManifest';
 import { renderNarrationLine } from '@/data/narration/templates';
 import { buildBlindTurnPrompt } from '@/domain/blind-turn';
 import { Button, PrivacyCurtain, SurfaceCard, TimerRing } from '@/components/ui';
@@ -15,6 +16,7 @@ export function BlindTurnView() {
 
   const roundState = game.nightRoundState!;
   const currentPlayerId = roundState.turnOrder[roundState.currentTurnIndex]!;
+  const currentActor = game.players.find((p) => p.id === currentPlayerId);
   const prompt = buildBlindTurnPrompt(game, currentPlayerId, roundState.roundType);
 
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
@@ -43,11 +45,14 @@ export function BlindTurnView() {
         { playerName: prompt.playerName, nightNumber: game.nightNumber },
         roundState.currentTurnIndex,
       );
-      narrate(line);
+      narrate(line, {
+        offlineClipKey: resolveTurnSeatClipKey(currentActor?.seatIndex ?? 0),
+      });
     }
   }, [
     blindUiStep,
     prompt.playerName,
+    currentActor?.seatIndex,
     game.nightNumber,
     game.config.narrationStyle,
     roundState.currentTurnIndex,
@@ -142,7 +147,7 @@ export function BlindTurnView() {
       { nightNumber: game.nightNumber },
       roundState.currentTurnIndex,
     );
-    narrate(line);
+    narrate(line, { offlineClipKey: 'turn_complete' });
     await completeBlindTurn();
   };
 

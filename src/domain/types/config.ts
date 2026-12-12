@@ -16,6 +16,13 @@ export type NarrationStyle =
   | 'humorous'
   | 'concise';
 
+export type TtsEngineMode = 'auto' | 'offline_pack' | 'device_tts';
+
+export type TtsNeuralVoiceChoice =
+  | 'auto'
+  | 'vi-VN-NamMinhNeural'
+  | 'vi-VN-HoaiMyNeural';
+
 export type DayVotingMode = 'quick' | 'accurate';
 
 export interface PlayerSetupEntry {
@@ -52,6 +59,8 @@ export interface AppSettings {
   enableAudio: boolean;
   audioVolume: number;
   enableTTS: boolean;
+  ttsEngineMode: TtsEngineMode;
+  ttsNeuralVoice: TtsNeuralVoiceChoice;
   ttsRate: number;
   ttsVoiceURI: string | null;
   strictBlindTimer: boolean;

@@ -60,8 +60,15 @@ export function DawnRevealView() {
           game.dayNumber,
         );
 
+  const dawnClipKey =
+    deadPlayers.length === 0
+      ? 'dawn_peaceful'
+      : deadPlayers.length === 1
+        ? 'dawn_single_death'
+        : 'dawn_multi_death';
+
   useEffect(() => {
-    narrate(dawnNarrative);
+    narrate(dawnNarrative, { offlineClipKey: dawnClipKey });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [game.dayNumber]);
 
@@ -255,7 +262,7 @@ export function DayDiscussionView() {
       { dayNumber: game.dayNumber },
       game.dayNumber,
     );
-    narrate(line);
+    narrate(line, { offlineClipKey: 'discussion_start' });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [game.dayNumber]);
 
@@ -388,7 +395,7 @@ export function DayVotingView() {
       { dayNumber: game.dayNumber },
       voting.lynchAttemptNumber,
     );
-    narrate(line);
+    narrate(line, { offlineClipKey: 'voting_start' });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [game.dayNumber, voting.lynchAttemptNumber, voting.revoteCandidateIds]);
 

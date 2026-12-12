@@ -23,6 +23,14 @@ export const NarrationStyleSchema = z.enum([
   'concise',
 ]);
 
+export const TtsEngineModeSchema = z.enum(['auto', 'offline_pack', 'device_tts']);
+
+export const TtsNeuralVoiceChoiceSchema = z.enum([
+  'auto',
+  'vi-VN-NamMinhNeural',
+  'vi-VN-HoaiMyNeural',
+]);
+
 export const GameConfigSchema = z.object({
   playerCount: z.number().int().min(5).max(15),
   players: z
@@ -60,6 +68,8 @@ export const AppSettingsSchema = z.object({
   enableAudio: z.boolean(),
   audioVolume: z.number().min(0).max(1),
   enableTTS: z.boolean(),
+  ttsEngineMode: TtsEngineModeSchema.default('auto'),
+  ttsNeuralVoice: TtsNeuralVoiceChoiceSchema.default('auto'),
   ttsRate: z.number().min(0.6).max(1.5),
   ttsVoiceURI: z.string().nullable(),
   strictBlindTimer: z.boolean(),

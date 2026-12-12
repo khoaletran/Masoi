@@ -12,13 +12,15 @@
     "test:watch": "vitest",
     "typecheck": "tsc -b --noEmit",
     "lint": "eslint .",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "generate:audio": "node scripts/generate-offline-audio.mjs"
   },
   "dependencies": {
     "dexie": "^4.0.11",
     "howler": "^2.2.4",
     "lucide-react": "^1.0.0",
     "motion": "^12.0.0",
+    "msedge-tts": "^2.1.1",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "react-router": "^7.5.0",

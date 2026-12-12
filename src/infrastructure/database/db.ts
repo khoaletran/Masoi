@@ -57,6 +57,16 @@ export interface StoredEventLogRecord {
   event: GameEvent;
 }
 
+export interface StoredTtsAudioRecord {
+  cacheKey: string;
+  voice: string;
+  text: string;
+  blob: Blob;
+  byteLength: number;
+  createdAt: number;
+  lastUsedAt: number;
+}
+
 export class WolfHostDB extends Dexie {
   cardInventory!: Table<StoredInventoryRecord, string>;
   settings!: Table<StoredSettingsRecord, string>;
@@ -64,6 +74,7 @@ export class WolfHostDB extends Dexie {
   gameSessions!: Table<StoredGameSessionRecord, string>;
   snapshots!: Table<StoredSnapshotRecord, string>;
   gameEvents!: Table<StoredEventLogRecord, string>;
+  ttsAudioCache!: Table<StoredTtsAudioRecord, string>;
 
   constructor(dbName: string = 'wolfhost_db') {
     super(dbName);
@@ -74,6 +85,15 @@ export class WolfHostDB extends Dexie {
       gameSessions: 'sessionId, status, updatedAt, createdAt',
       snapshots: 'sessionId, updatedAt',
       gameEvents: 'id, sessionId, timestamp',
+    });
+    this.version(2).stores({
+      cardInventory: 'id',
+      settings: 'id',
+      deckPresets: 'id, playerCount, createdAt',
+      gameSessions: 'sessionId, status, updatedAt, createdAt',
+      snapshots: 'sessionId, updatedAt',
+      gameEvents: 'id, sessionId, timestamp',
+      ttsAudioCache: 'cacheKey, voice, lastUsedAt',
     });
   }
 }

@@ -20,6 +20,8 @@ export const DEFAULT_APP_SETTINGS: AppSettings = {
   enableAudio: true,
   audioVolume: 0.55,
   enableTTS: true,
+  ttsEngineMode: 'auto',
+  ttsNeuralVoice: 'auto',
   ttsRate: 1.0,
   ttsVoiceURI: null,
   strictBlindTimer: true,

@@ -2,6 +2,7 @@ import { LogOut, Moon, ShieldAlert, Volume2, VolumeX } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useAppStore } from '@/application/stores/useAppStore';
+import { resolveNightFallClipKey } from '@/data/narration/offlineAudioManifest';
 import { getStoryScenarioById } from '@/data/narration/stories';
 import { renderNarrationLine } from '@/data/narration/templates';
 import { useNavigationGuard } from '@/hooks/useNavigationGuard';
@@ -76,7 +77,7 @@ export function GamePlayPage() {
         game.nightNumber === 1 && activeStory
           ? `${activeStory.openingNarration} ${nightFallLine}`
           : nightFallLine;
-      narrate(line);
+      narrate(line, { offlineClipKey: resolveNightFallClipKey(game.nightNumber) });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [game?.phase, game?.nightNumber, game?.requiresRecoveryCurtain]);
